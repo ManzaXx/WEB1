@@ -1,24 +1,40 @@
 import { useState } from "react";
-import { buscarRecetas } from "../logic/buscar.js";
+import { buscarRecetas, leerIngredientes } from "../logic/buscar.js";
+import { traducir } from "../logic/mealdb.js";
+import { useRecetas } from "../hooks/useRecetas.js";
 import { EJEMPLOS, MAX_INGREDIENTES } from "../data/recetas.js";
 import Boton from "./Boton.jsx";
+import TarjetaReceta from "./TarjetaReceta.jsx";
 
-// Lo "vivo" de la página, justo después del hero (el botón del hero salta
-// aquí). Arriba escribes lo que te queda; debajo salen las recetas que más
-// lo aprovechan, igual que en la app de verdad (M3).
+// Lo "vivo" de la página, justo después del hero. Escribes en español lo que
+// te queda, se traduce y se busca en TheMealDB (la API de la app de verdad,
+// M2 y M3). Si no hay conexión, enseña las recetas de muestra para que el
+// probador nunca se quede vacío.
 export default function Probador() {
   const [texto, setTexto] = useState(EJEMPLOS[0]);
   const [soloVegetarianas, setSoloVegetarianas] = useState(false);
 
-  const { tengo, sobran, resultados } = buscarRecetas(texto, { soloVegetarianas });
-  const mejores = resultados.slice(0, 3);
+  const todos = leerIngredientes(texto);
+  const ingredientes = todos.slice(0, MAX_INGREDIENTES);
+  const sobran = todos.length - ingredientes.length;
+  const enIngles = [...new Set(ingredientes.flatMap((i) => traducir(i).en))];
 
-  // Lo que oye un lector de pantalla al escribir: UNA frase corta en una sola
-  // región viva, no la lista entera en cada tecla.
+  const { fase, datos, reintentar } = useRecetas(ingredientes, soloVegetarianas);
+
+  // Sin conexión: las recetas de muestra (locales, en español)
+  const local = fase === "error" ? buscarRecetas(texto, { soloVegetarianas }) : null;
+  const tarjetas = local
+    ? local.resultados.slice(0, 3).map((r) => ({ ...r, detalle: `${r.minutos} min`, enlace: null }))
+    : (datos?.tarjetas ?? []);
+  const total = local ? local.resultados.length : (datos?.total ?? 0);
+
+  // Lo que oye un lector de pantalla: UNA frase corta en una sola región viva
   const resumen =
-    mejores.length === 0
-      ? "Ninguna receta con esos ingredientes."
-      : `${resultados.length} ${resultados.length === 1 ? "receta" : "recetas"}. La mejor: ${mejores[0].nombre}, ${mejores[0].porcentaje} %.`;
+    fase === "cargando" || fase === "refrescando"
+      ? "Buscando recetas…"
+      : tarjetas.length === 0
+        ? "Ninguna receta con esos ingredientes."
+        : `${total} ${total === 1 ? "receta" : "recetas"}. La mejor: ${tarjetas[0].nombre}, ${tarjetas[0].porcentaje} %.`;
 
   return (
     <section
@@ -26,8 +42,7 @@ export default function Probador() {
       aria-labelledby="titulo-prueba"
       className="scroll-mt-4 bg-chicle px-margen py-seccion dark:bg-chicle-noche"
     >
-      {/* Cabecera de la sección: título a la izquierda y la explicación a su
-          lado en escritorio (grid de 12) */}
+      {/* Cabecera de la sección: título y explicación (grid de 12 en escritorio) */}
       <div className="grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-6">
         <h2
           id="titulo-prueba"
@@ -36,13 +51,11 @@ export default function Probador() {
           ¿qué te queda?
         </h2>
         <p className="max-w-corta text-lg leading-relaxed font-medium text-pretty lg:col-span-5 lg:pb-3">
-          Escribe lo que tienes en la nevera y mira al momento qué puedes cocinar con ello.
+          Escribe lo que tienes en la nevera y busca entre cientos de recetas reales de TheMealDB.
         </p>
       </div>
 
-      {/* El buscador: un panel con el campo grande y, debajo, los atajos.
-          Flexbox con wrap: en móvil se apilan, en escritorio van en una fila
-          con la casilla a la derecha. */}
+      {/* El buscador: panel con el campo grande y, debajo, los atajos (flex-wrap) */}
       <div
         data-ui
         className="mt-10 rounded-iman bg-leche p-4 text-tinta sm:p-6 lg:mt-14 dark:bg-noche dark:text-escarcha"
@@ -63,11 +76,18 @@ export default function Probador() {
           className="mt-2 block w-full rounded-iman-dentro bg-chicle/50 px-4 py-3 text-frase font-extrabold text-tinta caret-fucsia placeholder:text-tostado focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta dark:bg-noche-alta dark:text-escarcha dark:placeholder:text-ceniza dark:focus-visible:outline-chicle"
         />
         <p id="nota-ingredientes" className="mt-2 text-base text-tostado dark:text-ceniza">
-          Cuenta hasta {MAX_INGREDIENTES} ingredientes.
+          {enIngles.length > 0 ? (
+            <>
+              Busco en inglés:{" "}
+              <span className="font-bold text-tinta dark:text-escarcha">{enIngles.join(", ")}</span>
+              .{" "}
+            </>
+          ) : null}
+          Hasta {MAX_INGREDIENTES} ingredientes.
           {sobran > 0 && (
             <strong className="font-extrabold text-tinta dark:text-escarcha">
               {" "}
-              Has puesto {tengo.length + sobran}: uso los {MAX_INGREDIENTES} primeros.
+              Has puesto {todos.length}: uso los {MAX_INGREDIENTES} primeros.
             </strong>
           )}
         </p>
@@ -106,74 +126,75 @@ export default function Probador() {
         <p role="status" className="sr-only">
           {resumen}
         </p>
-        <h3 className="text-lg font-bold">
-          {mejores.length > 0
-            ? `Las ${mejores.length} que más aprovechan, de ${resultados.length} posibles`
-            : "Todavía nada"}
-        </h3>
 
-        {mejores.length === 0 ? (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h3 className="text-lg font-bold">
+            {fase === "vacio"
+              ? "Todavía nada"
+              : tarjetas.length > 0
+                ? `Las ${tarjetas.length} que más aprovechan, de ${total} con tus ingredientes`
+                : fase === "cargando"
+                  ? "Buscando recetas…"
+                  : "Ninguna receta"}
+          </h3>
+          {!local && fase !== "vacio" && (
+            <p className="text-base text-tostado dark:text-ceniza">
+              {fase === "refrescando"
+                ? "Buscando…"
+                : "Recetas de TheMealDB: sus nombres vienen en inglés."}
+            </p>
+          )}
+        </div>
+
+        {/* Sin conexión: aviso claro, qué se enseña en su lugar y cómo reintentar */}
+        {local && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-iman bg-tinta px-5 py-4 text-escarcha dark:bg-noche-alta">
+            <p className="text-base font-semibold">
+              No he podido conectar con TheMealDB. Te enseño las recetas de muestra.
+            </p>
+            <Boton variante="secundario" onClick={reintentar} className="bg-chicle text-tinta">
+              Reintentar
+            </Boton>
+          </div>
+        )}
+
+        {datos?.sinResultados?.length > 0 && !local && (
+          <p className="mt-3 text-base font-semibold">
+            No encuentro recetas con «{datos.sinResultados.join("», «")}». Prueba a escribirlo en
+            inglés.
+          </p>
+        )}
+
+        {fase === "vacio" ? (
           <p className="mt-4 rounded-iman bg-leche p-6 text-lg text-tinta dark:bg-noche dark:text-escarcha">
-            {tengo.length === 0
-              ? "Escribe al menos un ingrediente para ver recetas."
-              : "Con eso no sale ninguna de las recetas de muestra. Prueba con huevo, patata o tomate."}
+            Escribe al menos un ingrediente para ver recetas.
+          </p>
+        ) : fase === "cargando" ? (
+          // Esqueleto: tres huecos con la forma de las tarjetas mientras llega la respuesta
+          <ul aria-hidden="true" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((n) => (
+              <li
+                key={n}
+                className="h-28 rounded-iman bg-leche/60 motion-safe:animate-pulse sm:h-80 dark:bg-noche/60"
+              />
+            ))}
+          </ul>
+        ) : tarjetas.length === 0 ? (
+          <p className="mt-4 rounded-iman bg-leche p-6 text-lg text-tinta dark:bg-noche dark:text-escarcha">
+            Con eso no sale ninguna receta. Prueba con huevo, patata o tomate.
           </p>
         ) : (
-          // Grid: 1 columna en móvil, 2 en tablet, 3 en escritorio. En móvil cada
-          // receta es una fila (foto pequeña + texto, grid de 2 columnas) para no
-          // tener tres fotos enormes seguidas; desde sm pasa a tarjeta. La key es el
-          // id: una receta que entra nueva hace su pequeña entrada (asomar) y
-          // las que ya estaban solo actualizan su barra.
-          <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {mejores.map((receta) => (
-              <li
-                key={receta.id}
-                className="grid grid-cols-[6rem_1fr] overflow-hidden rounded-iman bg-leche text-tinta motion-safe:animate-asomar sm:flex sm:flex-col dark:bg-noche dark:text-escarcha"
-              >
-                <img
-                  src={receta.foto}
-                  alt={receta.nombre}
-                  width="1000"
-                  height="750"
-                  loading="lazy"
-                  className="size-full object-cover sm:aspect-[16/10] sm:h-auto"
-                />
-                <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-xl leading-tight font-extrabold">{receta.nombre}</p>
-                    <p className="shrink-0 text-frase font-black tabular-nums">
-                      {receta.porcentaje}&nbsp;%
-                    </p>
-                  </div>
-                  {/* Barra de aprovechamiento: el relleno se escala con transform
-                      (no se anima el width) hasta el % que ya tienes */}
-                  <div
-                    role="img"
-                    aria-label={`Tienes el ${receta.porcentaje} % de los ingredientes`}
-                    className="mt-3 h-3 overflow-hidden rounded-full bg-chicle dark:bg-chicle-noche"
-                  >
-                    <div
-                      className="h-full origin-left rounded-full bg-fucsia transition-transform duration-300 ease-cartel"
-                      style={{ transform: `scaleX(${receta.porcentaje / 100})` }}
-                    />
-                  </div>
-                  <p className="mt-3 text-base text-tostado dark:text-ceniza">
-                    {receta.faltan.length === 0 ? (
-                      <strong className="font-extrabold text-tinta dark:text-escarcha">
-                        Lo tienes todo
-                      </strong>
-                    ) : (
-                      <>
-                        Falta:{" "}
-                        <strong className="font-extrabold text-tinta dark:text-escarcha">
-                          {receta.faltan.join(", ")}
-                        </strong>
-                      </>
-                    )}
-                    {` · ${receta.minutos} min`}
-                  </p>
-                </div>
-              </li>
+          // Grid: 1 columna en móvil (cada receta es una fila), 2 en tablet y 3
+          // en escritorio. Mientras llegan los nuevos datos, la lista vieja se
+          // atenúa (aria-busy) en vez de desaparecer.
+          <ol
+            aria-busy={fase === "refrescando"}
+            className={`mt-4 grid gap-3 transition-opacity duration-200 sm:grid-cols-2 lg:grid-cols-3 ${
+              fase === "refrescando" ? "opacity-60" : "opacity-100"
+            }`}
+          >
+            {tarjetas.map((receta) => (
+              <TarjetaReceta key={receta.id} receta={receta} />
             ))}
           </ol>
         )}

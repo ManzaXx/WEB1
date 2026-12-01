@@ -96,7 +96,15 @@ export default function Pie() {
       </div>
 
       <p className="mt-14 max-w-5xl text-base leading-relaxed text-pretty">
-        Fotos y vídeo:{" "}
+        Las recetas y las fotos del probador vienen de{" "}
+        <a href="https://www.themealdb.com/" className={estiloEnlace}>
+          TheMealDB
+        </a>
+        , la misma API de la app. Sin conexión, el probador usa recetas de muestra.
+      </p>
+
+      <p className="mt-4 max-w-5xl text-base leading-relaxed text-pretty">
+        Resto de fotos y vídeo:{" "}
         {creditos.map((c, i) => (
           <span key={c.url}>
             <a href={c.url} className={estiloEnlace}>
