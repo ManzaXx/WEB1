@@ -1,27 +1,16 @@
-import { useState } from "react";
 import Cabecera from "./components/Cabecera.jsx";
 import Hero from "./components/Hero.jsx";
-import ComoFunciona from "./components/ComoFunciona.jsx";
 import Probador from "./components/Probador.jsx";
+import ComoFunciona from "./components/ComoFunciona.jsx";
 import Funciones from "./components/Funciones.jsx";
 import Preguntas from "./components/Preguntas.jsx";
-import Empezar from "./components/Empezar.jsx";
+import Cierre from "./components/Cierre.jsx";
 import Pie from "./components/Pie.jsx";
-import { EJEMPLOS } from "./data/recetas.js";
 
-// El estado del probador vive aquí porque lo comparten dos secciones:
-// el probador (#prueba) y el formulario final, que lo rellena y salta a él.
+// El orden sigue lo que se pregunta quien llega:
+// qué es (hero) → déjame probarlo (probador) → cómo se usa (pasos) →
+// qué más hace (funciones) → dudas (preguntas) → qué hago ahora (cierre).
 export default function App() {
-  const [texto, setTexto] = useState(EJEMPLOS[0]);
-  const [soloVegetarianas, setSoloVegetarianas] = useState(false);
-
-  function abrirNevera(nuevoTexto, vegetariana) {
-    setTexto(nuevoTexto);
-    setSoloVegetarianas(vegetariana);
-    document.getElementById("prueba")?.scrollIntoView();
-    document.getElementById("ingredientes")?.focus({ preventScroll: true });
-  }
-
   return (
     <>
       <a
@@ -33,16 +22,11 @@ export default function App() {
       <Cabecera />
       <main id="contenido">
         <Hero />
+        <Probador />
         <ComoFunciona />
-        <Probador
-          texto={texto}
-          onTexto={setTexto}
-          soloVegetarianas={soloVegetarianas}
-          onSoloVegetarianas={setSoloVegetarianas}
-        />
         <Funciones />
         <Preguntas />
-        <Empezar onAbrir={abrirNevera} />
+        <Cierre />
       </main>
       <Pie />
     </>

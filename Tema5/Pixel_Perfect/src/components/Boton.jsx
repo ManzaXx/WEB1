@@ -4,7 +4,7 @@ import { cn } from "../logic/cn.js";
 // cada uso elige variante y tamaño. Si recibe href es un enlace (<a>), si
 // no, un <button>: navegar y actuar no son lo mismo.
 const BASE =
-  "inline-flex cursor-pointer items-center justify-center rounded-iman font-extrabold transition-transform duration-150 ease-out hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-3 active:translate-y-0";
+  "inline-flex cursor-pointer items-center justify-center rounded-iman font-extrabold transition-[transform,filter] duration-150 ease-out hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-3 active:scale-97";
 
 const VARIANTES = {
   // La acción principal: el fucsia solo se usa para esto

@@ -2,8 +2,8 @@ import Boton from "./Boton.jsx";
 import BotonTema from "./BotonTema.jsx";
 
 const ENLACES = [
-  { href: "#como-va", texto: "cómo va" },
   { href: "#prueba", texto: "pruébala" },
+  { href: "#como-va", texto: "cómo va" },
   { href: "#preguntas", texto: "preguntas" },
 ];
 

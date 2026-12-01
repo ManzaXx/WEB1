@@ -28,8 +28,8 @@ const COLUMNAS = [
   {
     titulo: "Esta página",
     enlaces: [
-      { texto: "Cómo va", href: "#como-va" },
       { texto: "Pruébala", href: "#prueba" },
+      { texto: "Cómo va", href: "#como-va" },
       { texto: "Preguntas", href: "#preguntas" },
     ],
   },
