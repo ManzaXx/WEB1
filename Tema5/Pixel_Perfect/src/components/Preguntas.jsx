@@ -45,27 +45,30 @@ export default function Preguntas() {
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
         <h2
           id="titulo-preguntas"
-          className={`self-start text-titulo font-black lowercase lg:sticky lg:top-24 lg:col-span-4 dark:text-hielo ${entrada(visto)}`}
+          className={`self-start text-titulo font-black text-balance lowercase lg:sticky lg:top-24 lg:col-span-4 dark:text-hielo ${entrada(visto)}`}
         >
           preguntas
         </h2>
 
-        <div className={`flex flex-col gap-2 lg:col-span-8 ${entrada(visto)} motion-safe:[animation-delay:90ms]`}>
+        <div
+          className={`flex flex-col gap-2 lg:col-span-8 ${entrada(visto)} motion-safe:retraso-90`}
+        >
           {PREGUNTAS.map(({ p, r }) => (
             <details
               key={p}
               name="preguntas"
               className="group rounded-iman bg-leche/70 text-tinta transition-colors duration-200 open:bg-fucsia dark:bg-noche dark:text-escarcha dark:open:bg-fucsia dark:open:text-tinta"
             >
-              <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-4 rounded-iman px-6 py-4 text-xl font-bold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta dark:focus-visible:outline-hielo [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-4 rounded-iman px-6 py-4 text-xl font-bold transition-transform duration-150 hover:translate-x-1 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta dark:focus-visible:outline-hielo [&::-webkit-details-marker]:hidden">
                 {p}
-                {/* El + se dibuja con dos barras; al abrir, la vertical gira y queda un − */}
-                <span aria-hidden="true" className="relative size-4 shrink-0">
-                  <span className="absolute top-1/2 left-0 h-[3px] w-4 -translate-y-1/2 rounded-full bg-current" />
-                  <span className="absolute top-1/2 left-0 h-[3px] w-4 -translate-y-1/2 rotate-90 rounded-full bg-current transition-transform duration-200 ease-cartel group-open:rotate-0" />
+                {/* El + son dos barras apiladas en la misma celda de una grid; al
+                    abrir, la vertical gira 90° y queda un − */}
+                <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center">
+                  <span className="col-start-1 row-start-1 h-0.75 w-4 rounded-full bg-current" />
+                  <span className="col-start-1 row-start-1 h-0.75 w-4 rotate-90 rounded-full bg-current transition-transform duration-200 ease-cartel group-open:rotate-0" />
                 </span>
               </summary>
-              <p className="max-w-[52ch] px-6 pb-6 text-lg leading-relaxed">{r}</p>
+              <p className="max-w-medida px-6 pb-6 text-lg leading-relaxed text-pretty">{r}</p>
             </details>
           ))}
         </div>

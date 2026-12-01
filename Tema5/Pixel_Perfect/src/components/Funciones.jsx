@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { useAparecer, entrada } from "../hooks/useAparecer.js";
 
+// Retraso de entrada de cada banda (clases completas para que Tailwind las detecte)
+const RETRASOS = [
+  "motion-safe:retraso-90",
+  "motion-safe:retraso-160",
+  "motion-safe:retraso-230",
+  "motion-safe:retraso-300",
+  "motion-safe:retraso-370",
+];
+
 // Lo que hace la app, en frases con interruptor. Al encender una banda se
 // pinta de su color y abre debajo qué significa en la práctica. Son las
 // funciones reales de la app: % de la receta, sustitutos, lista de la
@@ -69,14 +78,15 @@ export default function Funciones() {
             <li
               key={f.id}
               className={`px-margen transition-colors duration-300 ease-out ${
-                on ? `${f.color} text-tinta` : "bg-leche text-tostado dark:bg-noche dark:text-ceniza"
-              } ${entrada(visto)}`}
-              style={{ animationDelay: `${90 + i * 70}ms` }}
+                on
+                  ? `${f.color} text-tinta`
+                  : "bg-leche text-tostado dark:bg-noche dark:text-ceniza"
+              } ${entrada(visto)} ${RETRASOS[i]}`}
             >
               {/* Móvil: flex (texto a la izquierda, interruptor a la derecha).
                   Desde lg: grid de 12 con la frase (6), el detalle (4) y el
                   interruptor (2), para que la banda no quede hueca en el centro. */}
-              <div className="flex min-h-33 items-center justify-between gap-6 py-6 lg:grid lg:min-h-[18vh] lg:grid-cols-12">
+              <div className="flex min-h-33 items-center justify-between gap-6 py-6 lg:grid lg:min-h-36 lg:grid-cols-12">
                 <div className="lg:col-span-10 lg:grid lg:grid-cols-10 lg:items-center lg:gap-6">
                   <p className="text-frase font-extrabold lg:col-span-6">{f.frase}</p>
                   {/* En móvil el detalle solo se abre con la banda encendida;
@@ -96,13 +106,14 @@ export default function Funciones() {
                   aria-checked={on}
                   aria-label={f.frase}
                   onClick={() => alternar(f.id)}
-                  className={`relative h-11 w-19 shrink-0 cursor-pointer lg:col-span-2 lg:justify-self-end rounded-full transition-colors duration-200 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-tinta dark:focus-visible:outline-escarcha ${
+                  className={`flex h-11 w-19 shrink-0 cursor-pointer items-center rounded-full p-1 transition-[background-color,scale] duration-200 hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-tinta active:scale-95 lg:col-span-2 lg:justify-self-end dark:focus-visible:outline-escarcha ${
                     on ? "bg-tinta" : "bg-tostado dark:bg-ceniza"
                   }`}
                 >
+                  {/* La bolita: un hijo flex que se desliza con translate */}
                   <span
                     aria-hidden="true"
-                    className={`absolute top-1 left-1 size-9 rounded-full transition-transform duration-200 ease-cartel ${
+                    className={`size-9 rounded-full transition-transform duration-200 ease-cartel ${
                       on ? "translate-x-8 bg-leche" : "translate-x-0 bg-leche dark:bg-noche"
                     }`}
                   />
