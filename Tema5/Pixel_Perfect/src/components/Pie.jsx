@@ -1,4 +1,5 @@
 import creditos from "../data/creditos.js";
+import Boton from "./Boton.jsx";
 
 // El pie cierra con la marca construida como letras magnéticas de nevera:
 // cada letra en su bloque de color, de alturas distintas, apoyadas en la
@@ -58,7 +59,7 @@ export default function Pie() {
               return (
                 <span
                   key={i}
-                  className={`${COLORES[i % COLORES.length]} ${ALTURAS[i % ALTURAS.length]} flex flex-1 items-center justify-center rounded-iman text-[clamp(2.5rem,1rem+6vw,7rem)] leading-none font-black lowercase`}
+                  className={`${COLORES[i % COLORES.length]} ${ALTURAS[i % ALTURAS.length]} flex flex-1 items-center justify-center rounded-iman text-iman font-black lowercase`}
                 >
                   {letra}
                 </span>
@@ -94,7 +95,7 @@ export default function Pie() {
         </div>
       </div>
 
-      <p className="mt-14 max-w-5xl text-base leading-relaxed">
+      <p className="mt-14 max-w-5xl text-base leading-relaxed text-pretty">
         Fotos y vídeo:{" "}
         {creditos.map((c, i) => (
           <span key={c.url}>
@@ -109,12 +110,9 @@ export default function Pie() {
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
         <p className="text-base">© 2026 Pablo Manzanedo</p>
-        <a
-          href="#"
-          className="inline-flex min-h-11 items-center rounded-iman bg-tinta px-5 text-base font-bold text-naranja transition-transform duration-150 ease-out hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta active:translate-y-0 dark:bg-escarcha dark:text-tinta dark:focus-visible:outline-escarcha"
-        >
+        <Boton href="#" variante="secundario" className="text-naranja">
           volver arriba
-        </a>
+        </Boton>
       </div>
     </footer>
   );

@@ -2,10 +2,14 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Nevera vacía: dile lo que te queda en la nevera (hasta cinco ingredientes) y te ordena las recetas por cuánto aprovechan. Gratis y sin cuenta." />
-    <meta name="theme-color" content="#ffd249" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#12110d" media="(prefers-color-scheme: dark)" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Nevera vacía: dile lo que te queda en la nevera (hasta cinco ingredientes) y te ordena las recetas por cuánto aprovechan. Gratis y sin cuenta."
+    />
+    <!-- Color de la barra del navegador en el móvil: igual que el fondo de la cabecera.
+         El script de abajo y el botón del tema lo cambian a la vez que el tema. -->
+    <meta name="theme-color" content="#ffd249" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <title>Nevera vacía · cocina con lo que hay</title>
     <script>
@@ -17,6 +21,7 @@
           ? guardado === "oscuro"
           : matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.classList.toggle("dark", oscuro);
+        document.querySelector('meta[name="theme-color"]').content = oscuro ? "#12110d" : "#ffd249";
       } catch {}
     </script>
   </head>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAparecer, entrada } from "../hooks/useAparecer.js";
+import Boton from "./Boton.jsx";
 
 // Cierre de la página: la primera pantalla de la app ya abierta. Lo que
 // escribas aquí se lleva al probador (#prueba) al enviar el formulario.
@@ -28,13 +29,13 @@ export default function Empezar({ onAbrir }) {
         <div className={`md:col-span-5 md:pb-2 ${entrada(visto)}`}>
           <h2
             id="titulo-empezar"
-            className="text-titulo font-black lowercase dark:text-fucsia"
+            className="text-titulo font-black text-balance lowercase dark:text-fucsia"
           >
             ábrela ya.
           </h2>
-          <p className="mt-6 max-w-[34ch] text-lg leading-relaxed font-medium">
-            Escribe lo que tienes, pulsa el botón y te llevamos al probador con
-            tus ingredientes puestos.
+          <p className="mt-6 max-w-corta text-lg leading-relaxed font-medium text-pretty">
+            Escribe lo que tienes, pulsa el botón y te llevamos al probador con tus ingredientes
+            puestos.
           </p>
         </div>
 
@@ -42,7 +43,7 @@ export default function Empezar({ onAbrir }) {
           data-ui
           onSubmit={enviar}
           aria-labelledby="titulo-ventana"
-          className={`w-full max-w-md justify-self-end rounded-iman bg-leche p-6 text-tinta sm:p-8 md:col-span-7 lg:col-span-5 lg:col-start-8 dark:bg-noche dark:text-escarcha ${sombraVentana} ${entrada(visto)} motion-safe:[animation-delay:120ms]`}
+          className={`w-full max-w-md justify-self-end rounded-iman bg-leche p-6 text-tinta sm:p-8 md:col-span-7 lg:col-span-5 lg:col-start-8 dark:bg-noche dark:text-escarcha ${sombraVentana} ${entrada(visto)} motion-safe:retraso-120`}
         >
           <h3 id="titulo-ventana" className="text-frase font-black lowercase">
             tu nevera
@@ -53,24 +54,25 @@ export default function Empezar({ onAbrir }) {
           </label>
           <input
             id="nevera-texto"
+            name="nevera"
             type="text"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             autoComplete="off"
-            className="mt-2 block min-h-13 w-full rounded-[calc(var(--radius-iman)-0.75rem)] bg-limon/40 px-4 text-lg font-semibold text-tinta focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta dark:bg-noche-alta dark:text-escarcha dark:focus-visible:outline-fucsia"
+            className="mt-2 block min-h-13 w-full rounded-iman-dentro bg-limon/40 px-4 text-lg font-semibold text-tinta focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta dark:bg-noche-alta dark:text-escarcha dark:focus-visible:outline-fucsia"
           />
 
           {/* Elección de dos opciones: radios nativos con aspecto de interruptor */}
           <fieldset className="mt-6">
             <legend className="text-base font-bold">Comes de…</legend>
-            <div className="mt-2 grid grid-cols-2 gap-1 rounded-[calc(var(--radius-iman)-0.75rem)] bg-limon/40 p-1 dark:bg-noche-alta">
+            <div className="mt-2 grid grid-cols-2 gap-1 rounded-iman-dentro bg-limon/40 p-1 dark:bg-noche-alta">
               {[
                 { valor: "todo", texto: "todo" },
                 { valor: "vegetariana", texto: "vegetariano" },
               ].map((op) => (
                 <label
                   key={op.valor}
-                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-[calc(var(--radius-iman)-1rem)] text-base font-bold transition-colors duration-150 has-checked:bg-tinta has-checked:text-limon has-focus-visible:outline-3 has-focus-visible:outline-tinta dark:has-checked:bg-escarcha dark:has-checked:text-tinta dark:has-focus-visible:outline-fucsia"
+                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl text-base font-bold transition-colors duration-150 has-checked:bg-tinta has-checked:text-limon has-focus-visible:outline-3 has-focus-visible:outline-tinta dark:has-checked:bg-escarcha dark:has-checked:text-tinta dark:has-focus-visible:outline-fucsia"
                 >
                   <input
                     type="radio"
@@ -86,12 +88,9 @@ export default function Empezar({ onAbrir }) {
             </div>
           </fieldset>
 
-          <button
-            type="submit"
-            className="mt-8 min-h-13 w-full cursor-pointer rounded-iman bg-fucsia text-lg font-extrabold text-tinta transition-transform duration-150 ease-out hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta active:translate-y-0 dark:focus-visible:outline-fucsia"
-          >
+          <Boton type="submit" tamano="grande" className="mt-8 w-full">
             abrir mi nevera
-          </button>
+          </Boton>
         </form>
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { buscarRecetas } from "../logic/buscar.js";
 import { EJEMPLOS, MAX_INGREDIENTES } from "../data/recetas.js";
 import { useAparecer, entrada } from "../hooks/useAparecer.js";
+import Boton from "./Boton.jsx";
 
 // Lo único "vivo" de la página: escribes lo que te queda y debajo salen las
 // tres recetas que más lo aprovechan, con el % y lo que falta, igual que en
@@ -11,6 +12,13 @@ export default function Probador({ texto, onTexto, soloVegetarianas, onSoloVeget
   const { tengo, sobran, resultados } = buscarRecetas(texto, { soloVegetarianas });
   const mejores = resultados.slice(0, 3);
 
+  // Lo que oye un lector de pantalla al escribir: UNA frase corta en una sola
+  // región viva, no la lista entera en cada tecla.
+  const resumen =
+    mejores.length === 0
+      ? "Ninguna receta con esos ingredientes."
+      : `${resultados.length} ${resultados.length === 1 ? "receta" : "recetas"}. La mejor: ${mejores[0].nombre}, ${mejores[0].porcentaje} %.`;
+
   return (
     <section
       id="prueba"
@@ -20,19 +28,20 @@ export default function Probador({ texto, onTexto, soloVegetarianas, onSoloVeget
     >
       <h2
         id="titulo-prueba"
-        className={`text-titulo font-black lowercase dark:text-chicle ${entrada(visto)}`}
+        className={`text-titulo font-black text-balance lowercase dark:text-chicle ${entrada(visto)}`}
       >
         ¿qué te queda?
       </h2>
 
-      {/* Grid: en escritorio el buscador ocupa 7 columnas y las recetas 5 */}
-      <div className="mt-10 grid gap-12 lg:mt-14 lg:grid-cols-12 lg:gap-6">
-        <div className={`lg:col-span-7 ${entrada(visto)} motion-safe:[animation-delay:90ms]`}>
+      {/* Grid de 12: en tablet mitad y mitad (6 + 6), en escritorio 7 + 5 */}
+      <div className="mt-10 grid gap-12 md:grid-cols-12 md:gap-6 lg:mt-14">
+        <div className={`md:col-span-6 lg:col-span-7 ${entrada(visto)} motion-safe:retraso-90`}>
           <label htmlFor="ingredientes" className="text-lg font-bold">
             Escribe lo que tienes, separado por comas
           </label>
           <input
             id="ingredientes"
+            name="ingredientes"
             data-ui
             type="text"
             value={texto}
@@ -41,9 +50,9 @@ export default function Probador({ texto, onTexto, soloVegetarianas, onSoloVeget
             spellCheck="false"
             aria-describedby="nota-ingredientes"
             placeholder="huevos, patatas…"
-            className="mt-3 block w-full rounded-iman bg-leche px-5 py-4 text-frase font-extrabold text-tinta caret-fucsia placeholder:text-tostado focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta dark:bg-noche dark:text-escarcha dark:placeholder:text-ceniza dark:focus-visible:outline-chicle"
+            className="mt-3 block w-full rounded-iman bg-leche px-5 py-4 text-frase font-extrabold text-tinta caret-fucsia placeholder:text-tostado focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta md:text-xl lg:text-frase dark:bg-noche dark:text-escarcha dark:placeholder:text-ceniza dark:focus-visible:outline-chicle"
           />
-          <p id="nota-ingredientes" className="mt-3 text-base" aria-live="polite">
+          <p id="nota-ingredientes" className="mt-3 text-base">
             Cuenta hasta {MAX_INGREDIENTES} ingredientes.
             {sobran > 0 && (
               <strong className="font-extrabold">
@@ -56,6 +65,7 @@ export default function Probador({ texto, onTexto, soloVegetarianas, onSoloVeget
           <label className="mt-6 inline-flex min-h-11 cursor-pointer items-center gap-3 text-lg font-semibold">
             <input
               type="checkbox"
+              name="vegetarianas"
               checked={soloVegetarianas}
               onChange={(e) => onSoloVegetarianas(e.target.checked)}
               className="size-6 cursor-pointer accent-fucsia focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta dark:focus-visible:outline-chicle"
@@ -68,26 +78,27 @@ export default function Probador({ texto, onTexto, soloVegetarianas, onSoloVeget
             <ul className="mt-3 flex flex-wrap gap-2">
               {EJEMPLOS.map((ejemplo) => (
                 <li key={ejemplo}>
-                  <button
-                    type="button"
+                  <Boton
+                    variante="secundario"
                     onClick={() => onTexto(ejemplo)}
-                    className="min-h-11 cursor-pointer rounded-iman bg-tinta px-4 text-base font-bold text-chicle transition-transform duration-150 ease-out hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta active:translate-y-0 dark:bg-chicle dark:text-tinta dark:focus-visible:outline-chicle"
+                    className="px-4 font-bold text-chicle dark:bg-chicle"
                   >
                     {ejemplo}
-                  </button>
+                  </Boton>
                 </li>
               ))}
             </ul>
           </div>
         </div>
 
-        {/* La respuesta, a tamaño de interfaz real. aria-live avisa al lector
-            de pantalla de que la lista ha cambiado. */}
+        {/* La respuesta, a tamaño de interfaz real */}
         <div
           data-ui
-          aria-live="polite"
-          className={`lg:col-span-5 ${entrada(visto)} motion-safe:[animation-delay:180ms]`}
+          className={`md:col-span-6 lg:col-span-5 ${entrada(visto)} motion-safe:retraso-180`}
         >
+          <p role="status" className="sr-only">
+            {resumen}
+          </p>
           <h3 className="text-lg font-bold">
             {mejores.length > 0
               ? `Las que más aprovechan (${mejores.length} de ${resultados.length})`
@@ -112,7 +123,8 @@ export default function Probador({ texto, onTexto, soloVegetarianas, onSoloVeget
                     alt=""
                     width="96"
                     height="96"
-                    className="aspect-square w-full rounded-[calc(var(--radius-iman)-0.75rem)] object-cover"
+                    loading="lazy"
+                    className="aspect-square w-full rounded-iman-dentro object-cover"
                   />
                   <div className="min-w-0">
                     <div className="flex items-baseline justify-between gap-3">

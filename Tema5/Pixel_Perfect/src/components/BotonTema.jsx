@@ -3,13 +3,13 @@ import { useState } from "react";
 // "La luz de la nevera": alterna la clase .dark en <html> y guarda la elección.
 // Es un botón de alternar (aria-pressed): pulsado = luz apagada = modo oscuro.
 export default function BotonTema() {
-  const [oscuro, setOscuro] = useState(() =>
-    document.documentElement.classList.contains("dark"),
-  );
+  const [oscuro, setOscuro] = useState(() => document.documentElement.classList.contains("dark"));
 
   function alternar() {
     const siguiente = !oscuro;
     document.documentElement.classList.toggle("dark", siguiente);
+    // La barra del navegador del móvil sigue al fondo de la cabecera
+    document.querySelector('meta[name="theme-color"]').content = siguiente ? "#12110d" : "#ffd249";
     localStorage.setItem("tema", siguiente ? "oscuro" : "claro");
     setOscuro(siguiente);
   }

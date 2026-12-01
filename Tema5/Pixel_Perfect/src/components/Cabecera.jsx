@@ -1,3 +1,4 @@
+import Boton from "./Boton.jsx";
 import BotonTema from "./BotonTema.jsx";
 
 const ENLACES = [
@@ -14,10 +15,7 @@ const estiloEnlace =
 export default function Cabecera() {
   return (
     <header className="bg-limon px-margen dark:bg-noche">
-      <nav
-        aria-label="Principal"
-        className="flex items-center justify-between gap-4 py-4"
-      >
+      <nav aria-label="Principal" className="flex items-center justify-between gap-4 py-4">
         <a
           href="#"
           className="rounded-iman text-xl font-black tracking-tight lowercase focus-visible:outline-3 focus-visible:outline-tinta dark:text-limon dark:focus-visible:outline-limon"
@@ -37,12 +35,9 @@ export default function Cabecera() {
 
         <div className="flex items-center gap-2">
           <BotonTema />
-          <a
-            href="#prueba"
-            className="hidden min-h-11 items-center rounded-iman bg-fucsia px-5 font-extrabold text-tinta transition-transform duration-150 ease-out hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta active:translate-y-0 sm:inline-flex dark:focus-visible:outline-limon"
-          >
+          <Boton href="#prueba" className="hidden sm:inline-flex">
             probar ahora
-          </a>
+          </Boton>
         </div>
       </nav>
     </header>
