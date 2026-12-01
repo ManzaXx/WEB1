@@ -3,7 +3,7 @@
 Repositorio de las entregas de la asignatura **Web Development I** (3.º curso).
 Autor: Pablo Manzanedo.
 
-Los proyectos de los Temas 1 y 2 están hechos con **HTML, CSS y JavaScript puro**, sin frameworks; los de los Temas 3 y 4 usan **React 19** (el del Tema 4, además, React Hook Form, Zod y TanStack Query). Los del Tema 1 se prueban abriendo su `index.html` en el navegador (o con Live Server); los de los Temas 2, 3 y 4 usan Vite como servidor de desarrollo (ver su README); el del Tema 4 necesita además su API local (`npm run api`).
+Los proyectos de los Temas 1 y 2 están hechos con **HTML, CSS y JavaScript puro**, sin frameworks; los de los Temas 3, 4 y 5 usan **React 19** (el del Tema 4, además, React Hook Form, Zod y TanStack Query; el del Tema 5, **Tailwind CSS v4**). Los del Tema 1 se prueban abriendo su `index.html` en el navegador (o con Live Server); los de los Temas 2, 3, 4 y 5 usan Vite como servidor de desarrollo (ver su README); el del Tema 4 necesita además su API local (`npm run api`).
 
 Cada tema tiene además una carpeta **`misionesClase/`** con los ejercicios propuestos de sus apuntes ya resueltos, y su README marca cuáles están hechos.
 
@@ -16,6 +16,7 @@ Cada tema tiene además una carpeta **`misionesClase/`** con los ejercicios prop
 | Tema 2 | **Nevera vacía** — Misión M2 · Async Odyssey | [`Tema2/Async_Odyssey/`](Tema2/Async_Odyssey/) | Buscador de recetas por ingrediente con TheMealDB: `fetch` + `async/await`, módulos ES, `map/filter/reduce`, estados de carga/error/vacío y caché en `localStorage`. App Vite en JS puro. | [README de la misión](Tema2/Async_Odyssey/README.md) |
 | Tema 3 | **Nevera vacía · React** — Misión M3 · Reactor Core | [`Tema3/Reactor_Core/`](Tema3/Reactor_Core/) | La nevera de la M2 en React 19 + Vite: llenas la nevera con hasta 5 ingredientes y salen primero las recetas que aprovechan más, con % de la receta, sustitutos, lista de la compra y favoritos. Custom hooks `useFetch` y `useLocalStorage` y tests con Vitest. | [README de la misión](Tema3/Reactor_Core/README.md) |
 | Tema 4 | **Recetario de la Nevera** — Misión M4 · Full Contact Forms | [`Tema4/Full_Contact_Forms/`](Tema4/Full_Contact_Forms/) | Publica recetas con un formulario no controlado (React Hook Form) validado por un esquema Zod con refinamientos (vegana, fácil ≤ 45 min, sin repetidos) y listado de la comunidad con TanStack Query (filtros, invalidación, borrado). La respuesta del API también se valida con Zod y atrapa una receta corrupta (bonus). | [README de la misión](Tema4/Full_Contact_Forms/README.md) |
+| Tema 5 | **Nevera vacía · landing** — Misión M5 · Pixel Perfect | [`Tema5/Pixel_Perfect/`](Tema5/Pixel_Perfect/) | Landing page de la app maquetada con Tailwind CSS v4 en configuración CSS-first (`@import` + `@theme`, sin `tailwind.config.js`): mobile-first, Flexbox y Grid, modo oscuro con `dark:` («apagar la luz de la nevera»), un probador de recetas que funciona y animaciones de entrada registradas en `@theme` (bonus). | [README de la misión](Tema5/Pixel_Perfect/README.md) |
 | Temas 1-4 | **Misiones de clase** | [`Tema1/misionesClase/`](Tema1/misionesClase/), [`Tema2/misionesClase/`](Tema2/misionesClase/), [`Tema3/misionesClase/`](Tema3/misionesClase/), [`Tema4/misionesClase/`](Tema4/misionesClase/) | Los ejercicios propuestos de los apuntes de cada tema, resueltos: Temas 1 y 2 en HTML + JS (uno por carpeta; el 12 y el 13 del Tema 2 con Vite y TypeScript) y Temas 3 y 4 en un proyecto Vite + React con un componente por ejercicio. | README de cada carpeta |
 
 ## Estructura del repositorio
@@ -48,14 +49,20 @@ WEB1/
 │   │   ├── package.json
 │   │   └── src/                   ← App.jsx, components/, hooks/, api/, logic/, styles/
 │   └── misionesClase/             ← ejercicios de clase del Tema 3
-└── Tema4/
-    ├── Full_Contact_Forms/        ← Misión M4 (React + RHF + Zod + TanStack Query)
-    │   ├── README.md
-    │   ├── .env.example           ← VITE_API_URL (el .env real no se sube)
-    │   ├── api/semilla.json       ← datos de json-server, con una receta corrupta a propósito
-    │   ├── package.json
-    │   └── src/                   ← schemas/, services/, queries/, components/, logic/, styles/
-    └── misionesClase/             ← ejercicios de clase del Tema 4
+├── Tema4/
+│   ├── Full_Contact_Forms/        ← Misión M4 (React + RHF + Zod + TanStack Query)
+│   │   ├── README.md
+│   │   ├── .env.example           ← VITE_API_URL (el .env real no se sube)
+│   │   ├── api/semilla.json       ← datos de json-server, con una receta corrupta a propósito
+│   │   ├── package.json
+│   │   └── src/                   ← schemas/, services/, queries/, components/, logic/, styles/
+│   └── misionesClase/             ← ejercicios de clase del Tema 4
+└── Tema5/
+    └── Pixel_Perfect/             ← Misión M5 (React + Tailwind CSS v4)
+        ├── README.md
+        ├── package.json           ← tailwindcss y @tailwindcss/vite
+        ├── public/                ← fotos y vídeo con licencia libre (créditos en docs/)
+        └── src/                   ← index.css (@theme), components/, data/, logic/, hooks/
 ```
 
 ## Detalle por proyecto
@@ -100,6 +107,21 @@ WEB1/
 - **Uso de IA y autopsia:** en su [README](Tema4/Full_Contact_Forms/README.md), que también explica qué se aplicó de la corrección de la M3.
 - **Historial:** el desarrollo por fases se puede seguir en los commits (proyecto → esquema Zod → servicios y queries → formulario → listado → estilos → ajustes → README).
 
+### Tema 5 · Nevera vacía · landing (M5 · Pixel Perfect)
+
+- **Archivos:** los tokens del sistema de diseño en [`src/index.css`](Tema5/Pixel_Perfect/src/index.css) (`@import "tailwindcss"`, `@custom-variant dark` y `@theme`), las secciones en [`src/components/`](Tema5/Pixel_Perfect/src/components/) y la búsqueda del probador en [`src/logic/buscar.js`](Tema5/Pixel_Perfect/src/logic/buscar.js).
+- **Qué hace:** presenta la app de las misiones anteriores como si fuera la puerta de la nevera: cada sección es un imán de un color plano, con un cartel enorme y una foto real de una nevera de noche. Tiene un probador donde escribes lo que te queda y te ordena las recetas por % aprovechado, y el modo oscuro es «apagar la luz de la nevera».
+- **Contenidos trabajados:**
+  - configuración CSS-first de Tailwind v4 con tokens propios de color, tipografía, espaciado, radio, curva y animación;
+  - mobile-first con `sm:`/`md:`/`lg:`, comprobado a 360, 768 y 1280&nbsp;px;
+  - Flexbox para filas y columnas sueltas (la barra de pasos reparte el ancho con `grow`) y Grid de 12 columnas para las composiciones;
+  - `dark:` con una paleta oscura propia y el contraste comprobado en los dos temas;
+  - `motion-safe:`, `sr-only` y foco visible;
+  - bonus: `@keyframes` registrados como `animate-subir` y `animate-aparecer` en `@theme`.
+- **Cómo probarlo:** `cd Tema5/Pixel_Perfect`, `npm install` y `npm run dev`.
+- **Uso de IA y autopsia:** en su [README](Tema5/Pixel_Perfect/README.md).
+- **Historial:** el desarrollo por fases se puede seguir en los commits (proyecto y tokens → datos y lógica → cabecera y hero → secciones → pie y créditos → README).
+
 ### Misiones de clase
 
 Cada tema tiene una carpeta `misionesClase/` con un README que lista los ejercicios propuestos del tema y las misiones de clase (code review, boss fights, retos del cuaderno). Cada ejercicio se subirá en su propia subcarpeta y se marcará en la lista.
@@ -111,5 +133,6 @@ Cada tema tiene una carpeta `misionesClase/` con un README que lista los ejercic
 3. La entrega evaluable del Tema 2 es **[`Tema2/Async_Odyssey/`](Tema2/Async_Odyssey/)**; su README contiene la explicación, el uso de IA y la autopsia.
 4. La entrega evaluable del Tema 3 es **[`Tema3/Reactor_Core/`](Tema3/Reactor_Core/)**; su README contiene los componentes, el estado, los efectos, el uso de IA y la autopsia.
 5. La entrega evaluable del Tema 4 es **[`Tema4/Full_Contact_Forms/`](Tema4/Full_Contact_Forms/)**; su README contiene el formulario, el esquema Zod, las queries, el bonus, el uso de IA y la autopsia.
-6. Las carpetas `TemaN/misionesClase/` son ejercicios de clase, no entregas de misión.
-7. Las nuevas entregas se irán añadiendo en carpetas `TemaN/` y en la tabla del índice.
+6. La entrega evaluable del Tema 5 es **[`Tema5/Pixel_Perfect/`](Tema5/Pixel_Perfect/)**; su README contiene los tokens de `@theme`, el responsive, Flexbox y Grid, el modo oscuro, el bonus, el uso de IA y la autopsia.
+7. Las carpetas `TemaN/misionesClase/` son ejercicios de clase, no entregas de misión.
+8. Las nuevas entregas se irán añadiendo en carpetas `TemaN/` y en la tabla del índice.
