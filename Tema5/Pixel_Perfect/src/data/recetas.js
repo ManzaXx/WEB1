@@ -70,10 +70,6 @@ export const RECETAS = [
 ];
 
 // Ejemplos que rellenan el probador de un toque
-export const EJEMPLOS = [
-  "huevos, patatas, cebolla",
-  "tomate, pimiento, ajo",
-  "arroz, huevo",
-];
+export const EJEMPLOS = ["huevos, patatas, cebolla", "tomate, pimiento, ajo", "arroz, huevo"];
 
 export const MAX_INGREDIENTES = 5;
