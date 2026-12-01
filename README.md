@@ -116,6 +116,7 @@ WEB1/
   - mobile-first con `sm:`/`md:`/`lg:`, comprobado a 360, 768 y 1280&nbsp;px;
   - Flexbox para filas y columnas sueltas (la barra de pasos reparte el ancho con `grow`) y Grid de 12 columnas para las composiciones;
   - `dark:` con una paleta oscura propia y el contraste comprobado en los dos temas;
+  - un componente `<Boton>` con `clsx` + `tailwind-merge`, grid stacking en lugar de `position: absolute`, y Prettier con el plugin de Tailwind;
   - `motion-safe:`, `sr-only` y foco visible;
   - bonus: `@keyframes` registrados como `animate-subir` y `animate-aparecer` en `@theme`.
 - **Cómo probarlo:** `cd Tema5/Pixel_Perfect`, `npm install` y `npm run dev`.

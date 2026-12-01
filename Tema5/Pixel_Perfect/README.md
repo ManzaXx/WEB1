@@ -13,6 +13,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # build de producción en dist/
 npm run preview    # sirve el build
+npm run format     # ordena las clases con prettier-plugin-tailwindcss
 ```
 
 No necesita red: la fuente (Nunito) viene del paquete `@fontsource-variable/nunito`, y las fotos y el vídeo están en `public/`.
@@ -24,6 +25,7 @@ Pixel_Perfect/
 ├── index.html              ← lang="es", meta viewport y el script que pone .dark antes de pintar
 ├── vite.config.js          ← plugin oficial @tailwindcss/vite (no hay tailwind.config.js)
 ├── package.json            ← tailwindcss y @tailwindcss/vite en devDependencies
+├── .prettierrc             ← prettier-plugin-tailwindcss con tailwindStylesheet apuntando a src/index.css
 ├── docs/creditos.json      ← origen, autor y licencia de cada foto y del vídeo
 ├── public/
 │   ├── img/                ← 9 fotos de Wikimedia Commons (licencias CC)
@@ -32,9 +34,10 @@ Pixel_Perfect/
     ├── index.css           ← @import "tailwindcss", @custom-variant dark y @theme con todos los tokens
     ├── main.jsx
     ├── App.jsx             ← estado compartido del probador (texto + solo vegetarianas)
-    ├── components/         ← Cabecera, BotonTema, Hero, ComoFunciona, Probador, Funciones, Preguntas, Empezar, Pie
+    ├── components/         ← Boton (reutilizable), Cabecera, BotonTema, Hero, ComoFunciona, Probador, Funciones, Preguntas, Empezar, Pie
     ├── data/               ← recetas de muestra y créditos
     ├── logic/buscar.js     ← normaliza ingredientes y ordena las recetas por % aprovechado
+    ├── logic/cn.js         ← cn() = clsx + tailwind-merge, con los tokens propios registrados
     └── hooks/useAparecer.js← IntersectionObserver para la animación de entrada de cada sección
 ```
 
@@ -55,9 +58,13 @@ Todo el sistema de diseño vive en [`src/index.css`](src/index.css):
   --animate-subir: subir 0.9s var(--ease-cartel) both;
   @keyframes subir { … }
 }
+
+@utility retraso-* {
+  animation-delay: calc(--value(integer) * 1ms);
+}
 ```
 
-No hay `tailwind.config.js` ni `postcss.config.js`: Tailwind entra como plugin de Vite (`@tailwindcss/vite`) y cada variable de `@theme` genera su utilidad (`bg-limon`, `px-margen`, `rounded-iman`, `animate-subir`…). Además queda disponible como variable CSS nativa: por ejemplo, `rounded-[calc(var(--radius-iman)-0.75rem)]` reutiliza el radio para las esquinas interiores.
+No hay `tailwind.config.js` ni `postcss.config.js`: Tailwind entra como plugin de Vite (`@tailwindcss/vite`) y cada variable de `@theme` genera su utilidad (`bg-limon`, `px-margen`, `rounded-iman`, `animate-subir`…). Además queda disponible como variable CSS nativa (`var(--color-limon)`). La utilidad propia `retraso-*` está hecha con la directiva `@utility` de v4: `motion-safe:retraso-90` da `animation-delay: 90ms` y funciona con variantes como cualquier utilidad de serie.
 
 ## Sistema de diseño (tokens propios en `@theme`)
 
@@ -69,12 +76,14 @@ No hay `tailwind.config.js` ni `postcss.config.js`: Tailwind entra como plugin d
 | `--color-fucsia` | `bg-fucsia` | **Solo acciones**: botones y la pregunta abierta |
 | `--color-tinta`, `--color-tostado` | `text-tinta`, `text-tostado` | Texto principal y secundario en claro |
 | `--color-noche`, `noche-alta`, `*-noche`, `escarcha`, `ceniza` | `dark:bg-noche`… | La paleta del modo oscuro |
-| `--spacing-margen`, `--spacing-seccion` | `px-margen`, `py-seccion` | Los mismos márgenes laterales y el mismo aire vertical en todas las secciones |
-| `--radius-iman` | `rounded-iman` | Un único radio para paneles, fotos y botones |
+| `--spacing-margen`, `--spacing-seccion` | `px-margen`, `py-seccion` | Los mismos márgenes laterales y el mismo aire vertical en todas las secciones. El margen es `max(clamp(…), (100% − 96rem) / 2)`: en pantallas enormes el contenido no pasa de 96rem y queda centrado, pero el fondo de color sigue llegando al borde |
+| `--text-iman` | `text-iman` | Las letras magnéticas del pie |
+| `--container-corta`, `--container-medida` | `max-w-corta`, `max-w-medida` | Anchos de lectura: 32 y 52 caracteres |
+| `--radius-iman`, `--radius-iman-dentro` | `rounded-iman`, `rounded-iman-dentro` | Un radio para paneles, fotos y botones, y uno menor para lo que va dentro de un panel (campos, miniaturas), para que las esquinas sean concéntricas |
 | `--ease-cartel` | `ease-cartel` | La curva de todas las entradas |
 | `--animate-subir`, `--animate-aparecer`, `--animate-flotar` | `animate-*` | Las animaciones de entrada (bonus) |
 
-El resto del espaciado usa la escala de serie (`gap-6`, `mt-12`…), que en v4 sale de `--spacing` (0.25rem). Los valores arbitrarios `[...]` solo aparecen en casos puntuales (`grow-[6]`, el retardo de cada animación).
+El resto del espaciado usa la escala de serie (`gap-6`, `mt-12`…), que en v4 sale de `--spacing` (0.25rem). Los valores arbitrarios `[...]` quedan solo donde son datos y no diseño (las alturas distintas de cada letra del pie, el `aspect-[3/4]` de la foto). Todo lo que se repetía (radios interiores, anchos de lectura, retrasos, el tamaño de las letras) pasó a ser un token.
 
 ## Responsive mobile-first
 
@@ -82,22 +91,30 @@ Las clases sin prefijo son el móvil (360&nbsp;px) y los prefijos solo añaden c
 
 - **base (360&nbsp;px)**: todo en una columna. La barra de pasos es vertical, el probador va de arriba abajo y las letras del pie se parten en «nevera» / «vacía».
 - **`sm:` (640&nbsp;px)**: aparece el botón «probar ahora» en la cabecera.
-- **`md:` (768&nbsp;px)**: aparecen los enlaces de la cabecera (`hidden md:flex`), la barra de pasos se pone en horizontal, el cierre pasa a dos columnas y los enlaces del pie a cuatro.
-- **`lg:` (1024&nbsp;px)**: las grids de 12 columnas del hero, el probador, las preguntas (con el título `sticky`) y las bandas de funciones.
+- **`md:` (768&nbsp;px)**: aparecen los enlaces de la cabecera (`hidden md:flex`), la barra de pasos se pone en horizontal, el probador y el cierre pasan a dos columnas (6 + 6 y 5 + 7) y los enlaces del pie a cuatro.
+- **`lg:` (1024&nbsp;px)**: las grids de 12 columnas del hero, el probador (ahora 7 + 5), las preguntas (con el título `sticky`) y las bandas de funciones.
+- **Más de 96rem (1536&nbsp;px)**: el margen `px-margen` crece solo y el contenido se queda centrado.
+
+Por qué estos cortes: el de `md:` es donde caben dos columnas de texto legibles, y el de `lg:` es donde cabe la composición de cartel (frase, foto y dato en la misma fila). No hace falta un corte propio en 1280: a esa anchura la grid de 12 columnas de `lg:` ya respira.
 
 Lo comprobé a 360, 768 y 1280&nbsp;px, en los dos temas: sin scroll horizontal y con los objetivos táctiles de al menos 44&nbsp;px (`min-h-11`, `size-11`).
 
 ## Flexbox y Grid
 
-Cada uno donde toca, sin `position` para maquetar (solo los dos «imanes» del hero van en `absolute`, porque se superponen a la foto a propósito):
+Cada uno donde toca y **sin `position: absolute` en ningún sitio** (solo queda el `sr-only` de Tailwind, que es para lectores de pantalla). Lo que se superpone se hace con **grid stacking**: varias piezas en la misma celda (`col-start-1 row-start-1`).
 
-- **Flexbox (una dimensión)**: la barra de navegación (`justify-between`); la **barra de pasos**, donde cada tramo crece según lo que dura (`grow-[2]`, `grow-[3]`, `grow-[6]`) y pasa de `flex-col` a `md:flex-row`; los chips de ejemplo (`flex-wrap`); cada banda de función en móvil; las letras del pie, alineadas abajo con `items-end` y de alturas distintas.
-- **Grid (dos dimensiones)**: las rejillas de 12 columnas del hero, el probador (7 + 5), las preguntas (4 + 8), el cierre y las bandas de funciones en escritorio (6 + 4 + 2); cada fila de receta (`grid-cols-[4.5rem_1fr]`: foto + texto); el selector de dieta (`grid-cols-2`); los enlaces del pie (2 → 4 columnas).
+- **Flexbox (una dimensión)**: la barra de navegación (`justify-between`); la **barra de pasos**, donde cada tramo crece según lo que dura (`grow-2`, `grow-3`, `grow-6`) y pasa de `flex-col` a `md:flex-row`; el interruptor de cada función (la bolita es un hijo flex que se desliza con `translate`); los chips de ejemplo (`flex-wrap`); cada banda de función en móvil; las letras del pie, alineadas abajo con `items-end` y de alturas distintas.
+- **Grid (dos dimensiones)**: las rejillas de 12 columnas del hero, el probador (6 + 6 → 7 + 5), las preguntas (4 + 8), el cierre y las bandas de funciones en escritorio (6 + 4 + 2); cada fila de receta (`grid-cols-[4.5rem_1fr]`: foto + texto); el selector de dieta (`grid-cols-2`); los enlaces del pie (2 → 4 columnas).
+- **Grid stacking (superponer sin `absolute`)**:
+  - la foto del hero y los dos platos-imán comparten una grid de 10 × 10: la foto ocupa las columnas 2-9 y cada imán dice en qué filas y columnas se pega;
+  - en el tramo de «cocinar», el vídeo, la duración y el botón de pausa ocupan la misma celda y se colocan con `self-*` y `justify-self-*`;
+  - el «+» de las preguntas son dos barras en la misma celda; al abrir, una gira y queda un «−».
 
 ## Modo oscuro
 
 - `@custom-variant dark (&:where(.dark, .dark *))`: el modo oscuro se activa con la clase `.dark` en `<html>`.
 - El botón de la bombilla es **la luz de la nevera**: al apagarla se pasa a oscuro (`aria-pressed`). La elección se guarda en `localStorage`. Si no hay ninguna guardada, se usa la del sistema (`prefers-color-scheme`). Un script pequeño en `index.html` pone la clase **antes de pintar**, para que no destelle el tema equivocado.
+- La etiqueta `<meta name="theme-color">` (el color de la barra del navegador en el móvil) cambia a la vez que el tema.
 - **Con criterio, no invirtiendo colores.** En claro, cada sección es un imán de color con el texto en tinta. En oscuro, cada sección pasa a un casi negro teñido de su color (`chicle-noche`, `hielo-noche`…), y el color caramelo pasa a los títulos (`dark:text-chicle`). El fucsia sigue siendo solo para acciones, así que el botón principal se encuentra igual en los dos temas.
 - **Contraste**: comprobé los pares con la fórmula WCAG de los apuntes. En claro, la tinta está entre 6,2:1 (sobre fucsia) y 16:1 (sobre hielo) y el `tostado` secundario entre 5,9:1 (limón) y 8,5:1 (leche). En oscuro, la `escarcha` (un blanco frío) está a más de 15:1 sobre `noche`, la `ceniza` a más de 8:1 y los títulos de color también aprueban: el fucsia a 5,5:1 sobre `fucsia-noche` y el chicle, el hielo y el limón por encima de 11:1. Los anillos de foco también cambian de color con el tema (`dark:focus-visible:outline-limon`…).
 
@@ -138,8 +155,18 @@ Las fotos y el vídeo son reales, con licencia libre y con su crédito en el pie
   - las preguntas son `<details>` nativos con `name` compartido (solo una abierta a la vez);
   - los interruptores son `button role="switch"` con `aria-checked`;
   - el selector de dieta usa radios reales.
-- Las respuestas del probador se anuncian con `aria-live`. Los botones de solo icono llevan `aria-label` y las fotos llevan `alt`.
+- **Una sola región viva** en toda la página: un `role="status"` oculto (`sr-only`) que dice una frase corta («4 recetas. La mejor: Pisto, 50 %»). La lista entera no se vuelve a leer en cada tecla.
+- El vídeo es decorativo (`aria-hidden`), pero se mueve solo más de 5&nbsp;s, así que tiene un botón de pausa con su `aria-label` (pauta WCAG 2.2.2). Con «reducir movimiento» no arranca.
+- Los botones de solo icono llevan `aria-label` y las fotos llevan `alt`. La foto del hero lleva `fetchpriority="high"` y las de las recetas `loading="lazy"`.
+- Los títulos usan `text-balance` y los párrafos `text-pretty`, para que no queden palabras sueltas al final.
+- `touch-action: manipulation` quita el retraso del doble toque en el móvil.
 - Los campos tienen 16&nbsp;px o más (iOS no hace zoom) y Enter envía el formulario final.
+
+## Componentes y orden de las clases
+
+- **`<Boton>`** ([`src/components/Boton.jsx`](src/components/Boton.jsx)): el botón se escribe una vez, con las variantes `primario` y `secundario` y los tamaños `normal` y `grande`. Si recibe `href` es un `<a>` (navega); si no, un `<button>` (hace algo). Se usa en la cabecera, el hero, los ejemplos del probador, el cierre y el pie.
+- **`cn()` = `clsx` + `tailwind-merge`** ([`src/logic/cn.js`](src/logic/cn.js)): deja pasar un `className` desde fuera sin conflictos. Como avisan los apuntes, `tailwind-merge` no conoce los tokens de `@theme`, así que se registran con `extendTailwindMerge` (`rounded-iman`, `text-frase`…). Por ejemplo, en los ejemplos del probador, `className="text-chicle dark:bg-chicle"` sustituye al `text-limon` y al `dark:bg-escarcha` de la variante `secundario`, en vez de sumarse.
+- **Prettier con `prettier-plugin-tailwindcss`**: `npm run format` ordena las clases siempre igual. `tailwindStylesheet` apunta a `src/index.css`, para que conozca las clases propias.
 
 ## Créditos de las imágenes
 
@@ -165,6 +192,18 @@ La IA propuso hacer la landing de mi propio proyecto (Nevera vacía) y la idea d
 - el texto claro del modo oscuro era un crema amarillento y lo cambiamos por un blanco frío («escarcha»);
 - el interruptor apagado era casi invisible (contraste bajo) y ahora es sólido.
 
+**Segunda pasada: mejorarla con las skills de diseño.** Después le pedí:
+
+> «mejorala un poco con las skills que tienes instaladas de diseño pero centrate en que todo lo del enunciado esta para sacar buena nota»
+
+Revisamos la página con las *Web Interface Guidelines* de Vercel y con el inspector de diseño, y tuvimos en cuenta lo que el corrector me señaló en la M4 (demasiadas regiones vivas, roles redundantes). Cambiamos:
+
+- **sistema de diseño:** tokens nuevos (radio interior, anchos de lectura, letras del pie, margen con tope de 96rem) y la utilidad `@utility retraso-*` en lugar de los `[animation-delay:…]` sueltos;
+- **sin hacks de posicionamiento:** ya no queda ningún `absolute`; los imanes del hero, el vídeo, el interruptor y el «+» usan grid stacking o flex;
+- **componentes:** `<Boton>` con `cn()` (clsx + tailwind-merge con los tokens registrados), y Prettier con el plugin de Tailwind;
+- **responsive:** el probador en dos columnas desde 768&nbsp;px, y el campo un paso más pequeño en tablet para que no se corte el texto;
+- **accesibilidad:** una sola región viva con un resumen corto, pausa para el vídeo, `theme-color` que sigue al tema, `text-balance`, `loading="lazy"`, y `name` en los campos.
+
 **Cómo lo verifiqué.** Con Playwright probé que:
 
 - el probador ordena bien (con «huevos, patatas, cebolla», la tortilla sale al 100&nbsp;%);
@@ -172,9 +211,11 @@ La IA propuso hacer la landing de mi propio proyecto (Nevera vacía) y la idea d
 - el formulario final lleva el texto y la opción vegetariana al probador y le pone el foco;
 - los interruptores cambian `aria-checked`;
 - solo se abre una pregunta a la vez;
-- el tema se guarda en `localStorage`.
+- el tema se guarda en `localStorage` y `theme-color` cambia con él;
+- el botón del vídeo lo para y lo vuelve a poner;
+- en la página hay **una** región viva y **ningún** elemento con `position: absolute`.
 
-No hay scroll horizontal en ningún ancho, la consola no da errores y `npm run build` pasa.
+A 360, 768 y 1280&nbsp;px, en los dos temas, hay 0&nbsp;px de scroll horizontal. La consola no da errores, `npm run build` pasa y `npm run format:check` también.
 
 **Qué entiendo.**
 
@@ -185,9 +226,12 @@ No hay scroll horizontal en ningún ancho, la consola no da errores y `npm run b
   - flex para filas o columnas sueltas, como la barra de pasos, que reparte el ancho con `grow`;
   - grid cuando alineo filas y columnas a la vez, como las 12 columnas o la foto + texto de cada receta.
 - Por qué las animaciones van con `motion-safe:` y solo tocan `transform` y `opacity`.
+- Cómo se superponen piezas sin `absolute`: varias en la misma celda de una grid (grid stacking).
+- Por qué hace falta `extendTailwindMerge`: sin él, `cn("rounded-iman", "rounded-full")` dejaría las dos clases y ganaría la que Tailwind escriba más abajo en el CSS.
 
 ## Autopsia
 
 - **Lo que mejor salió:** el probador. Es la idea de la app metida en la landing: no hace falta explicarla, se prueba.
 - **Lo que costó:** que el modo oscuro no fuera «invertir colores». Hubo que decidir sección a sección qué pasa a ser fondo y qué pasa a ser color de texto.
-- **Lo que haría después:** extraer un componente `<Boton>` con `clsx` + `tailwind-merge` (está en los apuntes), porque las clases del botón fucsia se repiten en tres sitios.
+- **Lo que costó (2):** el vídeo dentro del grid stacking. La celda crecía hasta la altura natural del clip, y se arregló con una fila `minmax(0, 1fr)` (`grid-rows-1`) y una altura fija en cada tramo.
+- **Lo que haría después:** tests de componentes con Testing Library (el probador y el formulario final), como me pidió el corrector en la M4.
