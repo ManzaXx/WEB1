@@ -34,12 +34,24 @@ Pixel_Perfect/
     ├── index.css           ← @import "tailwindcss", @custom-variant dark y @theme con todos los tokens
     ├── main.jsx
     ├── App.jsx             ← estado compartido del probador (texto + solo vegetarianas)
-    ├── components/         ← Boton (reutilizable), Cabecera, BotonTema, Hero, ComoFunciona, Probador, Funciones, Preguntas, Empezar, Pie
+    ├── components/         ← Boton (reutilizable), Cabecera, BotonTema, Hero, Probador, ComoFunciona, Funciones, Preguntas, Cierre, Pie
     ├── data/               ← recetas de muestra y créditos
     ├── logic/buscar.js     ← normaliza ingredientes y ordena las recetas por % aprovechado
-    ├── logic/cn.js         ← cn() = clsx + tailwind-merge, con los tokens propios registrados
-    └── hooks/useAparecer.js← IntersectionObserver para la animación de entrada de cada sección
+    └── logic/cn.js         ← cn() = clsx + tailwind-merge, con los tokens propios registrados
 ```
+
+### Orden de la página
+
+Sigue lo que se pregunta quien llega:
+
+1. **Hero**: qué es.
+2. **Probador** (`¿qué te queda?`): déjame probarlo. El botón del hero salta aquí.
+3. **Pasos** (`de la nevera al plato`): cómo se usa.
+4. **Funciones** (`lo que hace por ti`): qué más hace.
+5. **Preguntas**: las dudas.
+6. **Cierre** (`ábrela entera`): qué hago ahora.
+
+La navegación sigue el mismo orden.
 
 ## Configuración CSS-first (Tailwind v4)
 
@@ -81,7 +93,7 @@ No hay `tailwind.config.js` ni `postcss.config.js`: Tailwind entra como plugin d
 | `--container-corta`, `--container-medida` | `max-w-corta`, `max-w-medida` | Anchos de lectura: 32 y 52 caracteres |
 | `--radius-iman`, `--radius-iman-dentro` | `rounded-iman`, `rounded-iman-dentro` | Un radio para paneles, fotos y botones, y uno menor para lo que va dentro de un panel (campos, miniaturas), para que las esquinas sean concéntricas |
 | `--ease-cartel` | `ease-cartel` | La curva de todas las entradas |
-| `--animate-subir`, `--animate-aparecer`, `--animate-flotar` | `animate-*` | Las animaciones de entrada (bonus) |
+| `--animate-subir`, `--animate-aparecer`, `--animate-asomar`, `--animate-flotar` | `animate-*` | Las animaciones de entrada (bonus) |
 
 El resto del espaciado usa la escala de serie (`gap-6`, `mt-12`…), que en v4 sale de `--spacing` (0.25rem). Los valores arbitrarios `[...]` quedan solo donde son datos y no diseño (las alturas distintas de cada letra del pie, el `aspect-[3/4]` de la foto). Todo lo que se repetía (radios interiores, anchos de lectura, retrasos, el tamaño de las letras) pasó a ser un token.
 
@@ -89,10 +101,10 @@ El resto del espaciado usa la escala de serie (`gap-6`, `mt-12`…), que en v4 s
 
 Las clases sin prefijo son el móvil (360&nbsp;px) y los prefijos solo añaden cambios hacia arriba:
 
-- **base (360&nbsp;px)**: todo en una columna. La barra de pasos es vertical, el probador va de arriba abajo y las letras del pie se parten en «nevera» / «vacía».
-- **`sm:` (640&nbsp;px)**: aparece el botón «probar ahora» en la cabecera.
-- **`md:` (768&nbsp;px)**: aparecen los enlaces de la cabecera (`hidden md:flex`), la barra de pasos se pone en horizontal, el probador y el cierre pasan a dos columnas (6 + 6 y 5 + 7) y los enlaces del pie a cuatro.
-- **`lg:` (1024&nbsp;px)**: las grids de 12 columnas del hero, el probador (ahora 7 + 5), las preguntas (con el título `sticky`) y las bandas de funciones.
+- **base (360&nbsp;px)**: todo en una columna. Cada receta del probador es una fila (foto pequeña + texto), los pasos y las funciones se apilan, el collage del cierre va a 2 columnas y las letras del pie se parten en «nevera» / «vacía».
+- **`sm:` (640&nbsp;px)**: aparece el botón «probar ahora» en la cabecera, las recetas pasan a ser tarjetas en 2 columnas y el collage a 3.
+- **`md:` (768&nbsp;px)**: aparecen los enlaces de la cabecera (`hidden md:flex`), los pasos se ponen en fila (`1fr 1fr 2fr`), las funciones pasan a 2 columnas y los enlaces del pie a 4.
+- **`lg:` (1024&nbsp;px)**: las grids de 12 columnas (título + explicación en cada sección, hero, preguntas con el título `sticky`, cierre 5 + 7), las 3 recetas en fila y la grid bento de 6 columnas de las funciones.
 - **Más de 96rem (1536&nbsp;px)**: el margen `px-margen` crece solo y el contenido se queda centrado.
 
 Por qué estos cortes: el de `md:` es donde caben dos columnas de texto legibles, y el de `lg:` es donde cabe la composición de cartel (frase, foto y dato en la misma fila). No hace falta un corte propio en 1280: a esa anchura la grid de 12 columnas de `lg:` ya respira.
@@ -103,11 +115,16 @@ Lo comprobé a 360, 768 y 1280&nbsp;px, en los dos temas: sin scroll horizontal 
 
 Cada uno donde toca y **sin `position: absolute` en ningún sitio** (solo queda el `sr-only` de Tailwind, que es para lectores de pantalla). Lo que se superpone se hace con **grid stacking**: varias piezas en la misma celda (`col-start-1 row-start-1`).
 
-- **Flexbox (una dimensión)**: la barra de navegación (`justify-between`); la **barra de pasos**, donde cada tramo crece según lo que dura (`grow-2`, `grow-3`, `grow-6`) y pasa de `flex-col` a `md:flex-row`; el interruptor de cada función (la bolita es un hijo flex que se desliza con `translate`); los chips de ejemplo (`flex-wrap`); cada banda de función en móvil; las letras del pie, alineadas abajo con `items-end` y de alturas distintas.
-- **Grid (dos dimensiones)**: las rejillas de 12 columnas del hero, el probador (6 + 6 → 7 + 5), las preguntas (4 + 8), el cierre y las bandas de funciones en escritorio (6 + 4 + 2); cada fila de receta (`grid-cols-[4.5rem_1fr]`: foto + texto); el selector de dieta (`grid-cols-2`); los enlaces del pie (2 → 4 columnas).
+- **Flexbox (una dimensión)**: la barra de navegación (`justify-between`); la fila de atajos del probador (`flex-wrap` + `justify-between`, con la casilla a la derecha); las fichas de ingredientes; la fila de cada favorita (foto, nombre y corazón con `flex-1` en medio); los botones del cierre; las letras del pie, alineadas abajo con `items-end` y de alturas distintas.
+- **Grid (dos dimensiones)**:
+  - las cabeceras de sección (título 7 + explicación 5) y las rejillas de 12 columnas del hero, las preguntas (4 + 8) y el cierre (5 + 7);
+  - las recetas del probador (1 → 2 → 3 columnas);
+  - los pasos, con `grid-cols-[1fr_1fr_2fr]`: el de cocinar ocupa el doble porque es lo único que lleva tiempo;
+  - las funciones, una **bento asimétrica** de 6 columnas (la pieza del % ocupa 4 y las demás 2);
+  - el collage de platos (2 → 3 columnas) y los enlaces del pie (2 → 4).
 - **Grid stacking (superponer sin `absolute`)**:
   - la foto del hero y los dos platos-imán comparten una grid de 10 × 10: la foto ocupa las columnas 2-9 y cada imán dice en qué filas y columnas se pega;
-  - en el tramo de «cocinar», el vídeo, la duración y el botón de pausa ocupan la misma celda y se colocan con `self-*` y `justify-self-*`;
+  - en cada paso, la imagen (la nevera, las fichas o el vídeo), la duración y el botón de pausa ocupan la misma celda y se colocan con `self-*` y `justify-self-*`;
   - el «+» de las preguntas son dos barras en la misma celda; al abrir, una gira y queda un «−».
 
 ## Modo oscuro
@@ -126,9 +143,10 @@ Para no parecer una plantilla: no hay tarjetas de iconos, degradados, emojis ni 
 
 - los pasos como una barra de progreso con anchos reales;
 - un probador que funciona de verdad;
-- frases con interruptores;
+- los pasos con lo que pasa en cada uno (la nevera, las fichas escritas, la sartén);
+- las funciones enseñadas con un trozo de la interfaz real (una barra de %, sustitutos, una lista que se copia de verdad, un corazón que se marca);
 - un acordeón de fichas;
-- la ventana de la app ya abierta;
+- un collage de platos pegados como imanes;
 - el logo construido con bloques.
 
 Las fotos y el vídeo son reales, con licencia libre y con su crédito en el pie.
@@ -145,7 +163,9 @@ Las fotos y el vídeo son reales, con licencia libre y con su crédito en el pie
 ```
 
 - **`animate-subir`**: cada línea del `h1` sube desde detrás de su propia línea base. Cada línea es una máscara con `overflow-hidden` y la segunda lleva `[animation-delay:110ms]`.
-- **`animate-aparecer`**: las piezas de cada sección entran al hacer scroll, escalonadas (90&nbsp;ms entre piezas). El hook `useAparecer` (IntersectionObserver) decide cuándo se pone la clase.
+- **`animate-aparecer`**: la frase, el botón y la foto del hero entran escalonados (`retraso-250`, `retraso-450`…).
+- **`animate-asomar`**: cada receta nueva del probador entra en 250&nbsp;ms. Es corta porque responde a lo que escribes. Va con `key={receta.id}`, así que solo entra la receta que es nueva; las que ya estaban solo mueven su barra.
+- A propósito, no hay una entrada igual en cada sección: hay un solo momento con intención (el cartel del hero) y lo demás está quieto y se lee al momento.
 - Todas se escriben con **`motion-safe:`**. Con «reducir movimiento» en el sistema no se oculta ni se mueve nada, y el vídeo no arranca solo. Solo se animan `transform` y `opacity`; hasta la barra de % se rellena con `scaleX` y no con `width`.
 
 ## Accesibilidad
@@ -153,18 +173,19 @@ Las fotos y el vídeo son reales, con licencia libre y con su crédito en el pie
 - HTML semántico: `header`/`nav`/`main`/`section`/`footer`, un solo `h1` y un `h2` por sección. También hay un enlace «Saltar al contenido».
 - Foco visible en todo (`focus-visible:outline-3`) y todo se usa con teclado:
   - las preguntas son `<details>` nativos con `name` compartido (solo una abierta a la vez);
-  - los interruptores son `button role="switch"` con `aria-checked`;
-  - el selector de dieta usa radios reales.
+  - los atajos del probador y el corazón de favorita son botones de alternar (`aria-pressed`);
+  - «Copiar lista» usa el portapapeles de verdad y confirma cambiando su texto.
 - **Una sola región viva** en toda la página: un `role="status"` oculto (`sr-only`) que dice una frase corta («4 recetas. La mejor: Pisto, 50 %»). La lista entera no se vuelve a leer en cada tecla.
 - El vídeo es decorativo (`aria-hidden`), pero se mueve solo más de 5&nbsp;s, así que tiene un botón de pausa con su `aria-label` (pauta WCAG 2.2.2). Con «reducir movimiento» no arranca.
 - Los botones de solo icono llevan `aria-label` y las fotos llevan `alt`. La foto del hero lleva `fetchpriority="high"` y las de las recetas `loading="lazy"`.
 - Los títulos usan `text-balance` y los párrafos `text-pretty`, para que no queden palabras sueltas al final.
 - `touch-action: manipulation` quita el retraso del doble toque en el móvil.
-- Los campos tienen 16&nbsp;px o más (iOS no hace zoom) y Enter envía el formulario final.
+- Los campos tienen 16&nbsp;px o más, así iOS no hace zoom.
+- La selección de texto y la barra de desplazamiento usan la paleta (`::selection`, `scrollbar-color`), y el cursor del campo es fucsia (`caret-fucsia`).
 
 ## Componentes y orden de las clases
 
-- **`<Boton>`** ([`src/components/Boton.jsx`](src/components/Boton.jsx)): el botón se escribe una vez, con las variantes `primario` y `secundario` y los tamaños `normal` y `grande`. Si recibe `href` es un `<a>` (navega); si no, un `<button>` (hace algo). Se usa en la cabecera, el hero, los ejemplos del probador, el cierre y el pie.
+- **`<Boton>`** ([`src/components/Boton.jsx`](src/components/Boton.jsx)): al pulsarlo se encoge un poco (`active:scale-97`, 150&nbsp;ms) y al pasar el ratón se aclara (`hover:brightness-110`), sin saltar de sitio. El botón se escribe una vez, con las variantes `primario` y `secundario` y los tamaños `normal` y `grande`. Si recibe `href` es un `<a>` (navega); si no, un `<button>` (hace algo). Se usa en la cabecera, el hero, los ejemplos del probador, el cierre y el pie.
 - **`cn()` = `clsx` + `tailwind-merge`** ([`src/logic/cn.js`](src/logic/cn.js)): deja pasar un `className` desde fuera sin conflictos. Como avisan los apuntes, `tailwind-merge` no conoce los tokens de `@theme`, así que se registran con `extendTailwindMerge` (`rounded-iman`, `text-frase`…). Por ejemplo, en los ejemplos del probador, `className="text-chicle dark:bg-chicle"` sustituye al `text-limon` y al `dark:bg-escarcha` de la variante `secundario`, en vez de sumarse.
 - **Prettier con `prettier-plugin-tailwindcss`**: `npm run format` ordena las clases siempre igual. `tailwindStylesheet` apunta a `src/index.css`, para que conozca las clases propias.
 
@@ -204,12 +225,28 @@ Revisamos la página con las *Web Interface Guidelines* de Vercel y con el inspe
 - **responsive:** el probador en dos columnas desde 768&nbsp;px, y el campo un paso más pequeño en tablet para que no se corte el texto;
 - **accesibilidad:** una sola región viva con un resumen corto, pausa para el vídeo, `theme-color` que sigue al tema, `text-balance`, `loading="lazy"`, y `name` en los campos.
 
+**Tercera pasada: ordenar las secciones.** Le dije que el hero me gustaba pero el resto no, y que usara las skills `impeccable` y `emil-design-eng`:
+
+> «dale una vuelta a las interfaces la verdad ordenalas para que sean mas intuitivas osea la primera imagen esta guapa pero las demas paginas no me gustan nada como estan hechas»
+
+La crítica que hicimos y lo que cambió:
+
+| Antes | Después | Por qué |
+| --- | --- | --- |
+| El botón del hero saltaba al probador, pero antes salía «cómo va» | El probador va justo después del hero | La página promete «pruébala» y es lo siguiente que hay |
+| Bloques de pasos que eran manchas de color vacías | Cada paso enseña lo que pasa (la nevera, las fichas, la sartén) | Un color sin contenido no explica nada |
+| «y además…» con interruptores que solo pintaban la banda | Una bento asimétrica con un trozo de interfaz real por función | Nadie entendía qué encendía un interruptor que no hace nada |
+| Un formulario final que repetía el probador | Un cierre con el enlace a la app, el comando para arrancarla y un collage de platos | Dos sitios para escribir ingredientes confundían |
+| La misma entrada de 700&nbsp;ms en todas las secciones | Solo el hero tiene su momento; las recetas nuevas entran en 250&nbsp;ms | Un momento con intención, y la respuesta de la interfaz es corta |
+| Botones que subían al pasar el ratón | `active:scale-97` al pulsar y se aclaran al pasar el ratón | Se nota que lo has pulsado y nada salta de sitio |
+| Selección y barra de desplazamiento del navegador | Con los colores de la paleta | Las partes del navegador también llevan el diseño |
+
 **Cómo lo verifiqué.** Con Playwright probé que:
 
 - el probador ordena bien (con «huevos, patatas, cebolla», la tortilla sale al 100&nbsp;%);
 - el estado vacío funciona y el límite de 5 ingredientes avisa;
-- el formulario final lleva el texto y la opción vegetariana al probador y le pone el foco;
-- los interruptores cambian `aria-checked`;
+- los atajos marcan el que está puesto (`aria-pressed`) y «Solo vegetarianas» filtra;
+- «Copiar lista» copia y el corazón se marca y se desmarca;
 - solo se abre una pregunta a la vez;
 - el tema se guarda en `localStorage` y `theme-color` cambia con él;
 - el botón del vídeo lo para y lo vuelve a poner;
@@ -223,7 +260,7 @@ A 360, 768 y 1280&nbsp;px, en los dos temas, hay 0&nbsp;px de scroll horizontal.
 - Por qué `md:` significa «desde 768&nbsp;px hacia arriba» y no «solo en tablet».
 - Por qué uso `@custom-variant dark` en vez de dejar solo `prefers-color-scheme`: así el usuario puede elegir y la elección se guarda.
 - Cuándo uso flex y cuándo grid:
-  - flex para filas o columnas sueltas, como la barra de pasos, que reparte el ancho con `grow`;
+  - flex para filas o columnas sueltas, como los atajos del probador o la fila de una favorita;
   - grid cuando alineo filas y columnas a la vez, como las 12 columnas o la foto + texto de cada receta.
 - Por qué las animaciones van con `motion-safe:` y solo tocan `transform` y `opacity`.
 - Cómo se superponen piezas sin `absolute`: varias en la misma celda de una grid (grid stacking).
@@ -234,4 +271,4 @@ A 360, 768 y 1280&nbsp;px, en los dos temas, hay 0&nbsp;px de scroll horizontal.
 - **Lo que mejor salió:** el probador. Es la idea de la app metida en la landing: no hace falta explicarla, se prueba.
 - **Lo que costó:** que el modo oscuro no fuera «invertir colores». Hubo que decidir sección a sección qué pasa a ser fondo y qué pasa a ser color de texto.
 - **Lo que costó (2):** el vídeo dentro del grid stacking. La celda crecía hasta la altura natural del clip, y se arregló con una fila `minmax(0, 1fr)` (`grid-rows-1`) y una altura fija en cada tramo.
-- **Lo que haría después:** tests de componentes con Testing Library (el probador y el formulario final), como me pidió el corrector en la M4.
+- **Lo que haría después:** tests de componentes con Testing Library (el probador y la lista de la compra), como me pidió el corrector en la M4.
