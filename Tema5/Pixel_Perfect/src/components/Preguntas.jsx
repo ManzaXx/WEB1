@@ -1,5 +1,3 @@
-import { useAparecer, entrada } from "../hooks/useAparecer.js";
-
 // Preguntas frecuentes con <details>: es HTML nativo, funciona con teclado
 // sin una línea de JavaScript, y el atributo name compartido hace que solo
 // haya una abierta a la vez. La abierta se pinta de fucsia con open:.
@@ -31,12 +29,9 @@ const PREGUNTAS = [
 ];
 
 export default function Preguntas() {
-  const [ref, visto] = useAparecer();
-
   return (
     <section
       id="preguntas"
-      ref={ref}
       aria-labelledby="titulo-preguntas"
       className="bg-hielo px-margen py-seccion dark:bg-hielo-noche"
     >
@@ -45,21 +40,19 @@ export default function Preguntas() {
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
         <h2
           id="titulo-preguntas"
-          className={`self-start text-titulo font-black text-balance lowercase lg:sticky lg:top-24 lg:col-span-4 dark:text-hielo ${entrada(visto)}`}
+          className={`self-start text-titulo font-black text-balance lowercase lg:sticky lg:top-24 lg:col-span-4 dark:text-hielo`}
         >
           preguntas
         </h2>
 
-        <div
-          className={`flex flex-col gap-2 lg:col-span-8 ${entrada(visto)} motion-safe:retraso-90`}
-        >
+        <div className={`flex flex-col gap-2 lg:col-span-8`}>
           {PREGUNTAS.map(({ p, r }) => (
             <details
               key={p}
               name="preguntas"
               className="group rounded-iman bg-leche/70 text-tinta transition-colors duration-200 open:bg-fucsia dark:bg-noche dark:text-escarcha dark:open:bg-fucsia dark:open:text-tinta"
             >
-              <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-4 rounded-iman px-6 py-4 text-xl font-bold transition-transform duration-150 hover:translate-x-1 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta dark:focus-visible:outline-hielo [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-4 rounded-iman px-6 py-4 text-xl font-bold transition-colors duration-150 ease-out hover:bg-tinta/5 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-tinta dark:hover:bg-escarcha/5 dark:focus-visible:outline-hielo [&::-webkit-details-marker]:hidden">
                 {p}
                 {/* El + son dos barras apiladas en la misma celda de una grid; al
                     abrir, la vertical gira 90° y queda un − */}
