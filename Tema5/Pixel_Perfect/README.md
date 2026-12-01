@@ -16,7 +16,7 @@ npm run preview    # sirve el build
 npm run format     # ordena las clases con prettier-plugin-tailwindcss
 ```
 
-No necesita red: la fuente (Nunito) viene del paquete `@fontsource-variable/nunito`, y las fotos y el vídeo están en `public/`.
+La fuente (Nunito) viene del paquete `@fontsource-variable/nunito`, y las fotos y el vídeo de la página están en `public/`. El probador busca en **TheMealDB** (necesita internet); sin conexión, enseña unas recetas de muestra locales, así que la página nunca se queda vacía.
 
 ## Estructura
 
@@ -34,9 +34,12 @@ Pixel_Perfect/
     ├── index.css           ← @import "tailwindcss", @custom-variant dark y @theme con todos los tokens
     ├── main.jsx
     ├── App.jsx             ← estado compartido del probador (texto + solo vegetarianas)
-    ├── components/         ← Boton (reutilizable), Cabecera, BotonTema, Hero, Probador, ComoFunciona, Funciones, Preguntas, Cierre, Pie
-    ├── data/               ← recetas de muestra y créditos
-    ├── logic/buscar.js     ← normaliza ingredientes y ordena las recetas por % aprovechado
+    ├── components/         ← Boton (reutilizable), Cabecera, BotonTema, Hero, Probador, TarjetaReceta, ComoFunciona, Funciones, Preguntas, Cierre, Pie
+    ├── api/mealdb.js       ← red: peticiones a TheMealDB con caché en memoria y cancelación (AbortController)
+    ├── hooks/useRecetas.js ← espera a que dejes de escribir (400 ms), busca y da la fase: cargando, refrescando, listo o error
+    ├── data/               ← diccionario español → inglés, recetas de muestra (sin conexión) y créditos
+    ├── logic/mealdb.js     ← lógica pura: traducir, juntar resultados, % y lo que falta
+    ├── logic/buscar.js     ← normaliza lo que escribes (tildes, plurales) y busca en las recetas de muestra
     └── logic/cn.js         ← cn() = clsx + tailwind-merge, con los tokens propios registrados
 ```
 
@@ -52,6 +55,21 @@ Sigue lo que se pregunta quien llega:
 6. **Cierre** (`ábrela entera`): qué hago ahora.
 
 La navegación sigue el mismo orden.
+
+## Datos reales: TheMealDB
+
+El probador usa la misma API que la app de las misiones M2 y M3, [TheMealDB](https://www.themealdb.com/api.php):
+
+1. **Traducción.** Escribes en español («huevos, patatas»). [`data/diccionario.js`](src/data/diccionario.js) traduce unos 50 ingredientes, todos comprobados contra `list.php?i=list`. Cada palabra busca **todas sus variantes**, porque la API guarda «Egg» y «Eggs» como dos ingredientes distintos (111 y 101 recetas). Lo que no está en el diccionario se busca tal cual, por si lo escribes en inglés. Debajo del campo sale qué se está buscando («Busco en inglés: Egg, Eggs, Potatoes…»).
+2. **Búsqueda.** Hay una petición `filter.php?i=` por variante, todas a la vez (`Promise.all`). Luego se juntan y se ordenan por cuántos de tus ingredientes usa cada receta. Con «Solo vegetarianas» se cruzan con `filter.php?c=Vegetarian` y `?c=Vegan`.
+3. **Detalle.** De las 10 que más usan se pide `lookup.php`. Con eso se calcula el % de la receta que ya tienes (sal, pimienta, agua y aceite no cuentan) y lo que falta, en español cuando se conoce. Se enseñan las 3 mejores, con su foto `/medium` de la API y un enlace a la receta.
+4. **Estados.** Se busca cuando dejas de escribir (400&nbsp;ms) y cada búsqueda cancela la anterior (`AbortController`):
+   - mientras carga por primera vez salen tres huecos con la forma de las tarjetas;
+   - cuando se refresca, la lista vieja se atenúa (`aria-busy`) en vez de desaparecer;
+   - si un ingrediente no saca nada, lo dice («No encuentro recetas con «kiwi». Prueba a escribirlo en inglés.»);
+   - **sin conexión**, avisa, enseña las recetas de muestra locales y ofrece «Reintentar».
+
+Los nombres de las recetas se quedan en inglés, como los da la API, y un texto bajo los resultados lo avisa.
 
 ## Configuración CSS-first (Tailwind v4)
 
@@ -241,9 +259,19 @@ La crítica que hicimos y lo que cambió:
 | Botones que subían al pasar el ratón | `active:scale-97` al pulsar y se aclaran al pasar el ratón | Se nota que lo has pulsado y nada salta de sitio |
 | Selección y barra de desplazamiento del navegador | Con los colores de la paleta | Las partes del navegador también llevan el diseño |
 
+**Cuarta pasada: datos de TheMealDB.** Pregunté si se podían usar las fotos y los datos de la API de las otras misiones, y le dije que eligiera la mejor opción para la nota. Decidimos:
+
+- la interfaz en español, con un diccionario que traduce para la API;
+- los nombres de las recetas en inglés, como vienen;
+- estados de carga, refresco, error y vacío;
+- recetas de muestra locales si no hay conexión, para que quien lo corrija no vea nunca el probador vacío.
+
+La red ([`api/mealdb.js`](src/api/mealdb.js)), la lógica pura ([`logic/mealdb.js`](src/logic/mealdb.js)) y el hook ([`hooks/useRecetas.js`](src/hooks/useRecetas.js)) van separados, como en la M3.
+
 **Cómo lo verifiqué.** Con Playwright probé que:
 
-- el probador ordena bien (con «huevos, patatas, cebolla», la tortilla sale al 100&nbsp;%);
+- el probador trae recetas reales de TheMealDB (con «huevos, patatas, cebolla», 438 recetas) y avisa cuando un ingrediente no saca nada («kiwi»);
+- **sin red** (con `fetch` roto a propósito) sale el aviso con las recetas de muestra, y «Reintentar» vuelve a la API;
 - el estado vacío funciona y el límite de 5 ingredientes avisa;
 - los atajos marcan el que está puesto (`aria-pressed`) y «Solo vegetarianas» filtra;
 - «Copiar lista» copia y el corazón se marca y se desmarca;
@@ -271,4 +299,5 @@ A 360, 768 y 1280&nbsp;px, en los dos temas, hay 0&nbsp;px de scroll horizontal.
 - **Lo que mejor salió:** el probador. Es la idea de la app metida en la landing: no hace falta explicarla, se prueba.
 - **Lo que costó:** que el modo oscuro no fuera «invertir colores». Hubo que decidir sección a sección qué pasa a ser fondo y qué pasa a ser color de texto.
 - **Lo que costó (2):** el vídeo dentro del grid stacking. La celda crecía hasta la altura natural del clip, y se arregló con una fila `minmax(0, 1fr)` (`grid-rows-1`) y una altura fija en cada tramo.
+- **Lo que costó (3):** que el % tuviera sentido con datos reales. Las recetas de TheMealDB llevan sal, aceite y agua, que bajaban todos los porcentajes; ahora no cuentan, igual que en las recetas de muestra. Además «Egg» y «Eggs» son ingredientes distintos en la API, así que cada palabra busca todas sus variantes.
 - **Lo que haría después:** tests de componentes con Testing Library (el probador y la lista de la compra), como me pidió el corrector en la M4.
