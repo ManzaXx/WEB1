@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Nevera vacía: dile lo que te queda en la nevera (hasta cinco ingredientes) y te ordena las recetas por cuánto aprovechan. Gratis y sin cuenta." />
+    <meta name="theme-color" content="#ffd249" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12110d" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <title>Nevera vacía · cocina con lo que hay</title>
+    <script>
+      // Antes de pintar: pone .dark si el usuario lo eligió o si su sistema
+      // está en oscuro, para que no haya un destello del tema equivocado.
+      try {
+        const guardado = localStorage.getItem("tema");
+        const oscuro = guardado
+          ? guardado === "oscuro"
+          : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", oscuro);
+      } catch {}
+    </script>
+  </head>
+  <body class="bg-limon font-display text-tinta antialiased dark:bg-noche dark:text-escarcha">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

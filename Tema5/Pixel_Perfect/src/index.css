@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Nevera vacía · landing (M5 Pixel Perfect)
+   Configuración CSS-first de Tailwind v4: una sola línea de import y los
+   tokens del sistema de diseño en @theme. No hay tailwind.config.js.
+   ========================================================================== */
+
+@import "tailwindcss";
+
+/* La fuente se sirve desde node_modules (paquete @fontsource): sin CDN,
+   la página funciona sin red. */
+@import "@fontsource-variable/nunito";
+
+/* Modo oscuro manual: dark: se activa con la clase .dark en <html>
+   (la pone el botón "luz de la nevera"; al cargar, index.html mira la
+   preferencia guardada o la del sistema). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* ---------- Tipografía ---------------------------------------------- */
+  /* Una sola familia, redondeada como los imanes de nevera: genera font-display */
+  --font-display: "Nunito Variable", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+
+  /* Cinco tamaños en toda la página, fluidos con clamp():
+     cartel (el h1), titulo (h2), frase (frases grandes), y text-lg / text-base de serie. */
+  --text-cartel: clamp(3.75rem, 0.5rem + 13vw, 10rem);
+  --text-cartel--line-height: 0.88;
+  --text-cartel--letter-spacing: -0.05em;
+  --text-titulo: clamp(2.75rem, 1.4rem + 5.2vw, 6.5rem);
+  --text-titulo--line-height: 0.92;
+  --text-titulo--letter-spacing: -0.045em;
+  --text-frase: clamp(1.5rem, 1.05rem + 1.6vw, 2.25rem);
+  --text-frase--line-height: 1.12;
+  --text-frase--letter-spacing: -0.02em;
+
+  /* ---------- Color: los imanes de la nevera ---------------------------- */
+  /* Modo claro: cada sección es un imán de un color plano, el texto siempre en tinta. */
+  --color-limon: #ffd249;      /* cabecera y hero */
+  --color-leche: #ffffff;      /* cómo funciona y bandas apagadas */
+  --color-chicle: #ffc4ef;     /* el probador */
+  --color-hielo: #a4f6f8;      /* preguntas */
+  --color-naranja: #f9a21f;    /* pie */
+  --color-fucsia: #f53fd6;     /* SOLO acciones: botones y la pregunta abierta */
+  --color-tinta: #0a0a0a;      /* texto en claro (de 6,2:1 sobre fucsia a 16:1 sobre hielo) */
+  --color-tostado: #5e4a0a;    /* texto secundario en claro (5,9:1 sobre limón, 8,5:1 sobre leche) */
+
+  /* Modo oscuro: la nevera con la luz apagada. Fondos casi negros teñidos
+     del color de cada sección y texto claro; los colores caramelo pasan a ser
+     el texto grande y los imanes. */
+  --color-noche: #12110d;           /* fondo base */
+  --color-noche-alta: #1f1d16;      /* superficie un paso más clara */
+  --color-limon-noche: #221c07;
+  --color-chicle-noche: #2a1226;
+  --color-hielo-noche: #0a2627;
+  --color-fucsia-noche: #2d0c28;
+  --color-naranja-noche: #2a1a05;
+  --color-escarcha: #eaf2f4;        /* texto en oscuro, blanco frío de escarcha (≥ 15:1 sobre noche) */
+  --color-ceniza: #bdb6a3;          /* texto secundario en oscuro (9,3:1 sobre noche) */
+
+  /* ---------- Espaciado ------------------------------------------------- */
+  /* La escala numérica (p-4, gap-6...) sale de --spacing (0.25rem, el de serie).
+     Estos dos tokens con nombre fijan el marco de toda la página. */
+  --spacing-margen: clamp(1rem, 0.4rem + 2.4vw, 2rem);    /* px-margen: márgenes laterales */
+  --spacing-seccion: clamp(4.5rem, 2.5rem + 8vw, 10rem);  /* py-seccion: aire de cada sección */
+
+  /* ---------- Forma ----------------------------------------------------- */
+  /* Un único radio en toda la página (paneles, fotos y botones): rounded-iman */
+  --radius-iman: 1.75rem;
+
+  /* ---------- Movimiento (BONUS) ---------------------------------------- */
+  /* Curva de salida fuerte: genera ease-cartel */
+  --ease-cartel: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Animaciones de entrada registradas como utilidades:
+     animate-subir (cada línea del h1 sube desde detrás de su línea base)
+     animate-aparecer (las piezas de cada sección al entrar en pantalla)
+     animate-flotar (la foto del hero se mece despacio) */
+  --animate-subir: subir 0.9s var(--ease-cartel) both;
+  --animate-aparecer: aparecer 0.7s var(--ease-cartel) both;
+  --animate-flotar: flotar 9s ease-in-out infinite alternate;
+
+  @keyframes subir {
+    from { transform: translateY(105%); }
+    to { transform: translateY(0); }
+  }
+
+  @keyframes aparecer {
+    from { opacity: 0; transform: translateY(1.5rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes flotar {
+    from { transform: rotate(3deg) translateY(0) scale(1); }
+    to { transform: rotate(1.5deg) translateY(-0.75rem) scale(1.02); }
+  }
+}
+
+/* Lo mínimo fuera de las utilidades: el esquema de color nativo (barras de
+   desplazamiento, controles) y el scroll suave hacia las anclas. */
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

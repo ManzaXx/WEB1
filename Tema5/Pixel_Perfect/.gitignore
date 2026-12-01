@@ -1,0 +1,13 @@
+# Dependencias y build
+node_modules
+dist
+
+# Carpeta de trabajo de las herramientas de diseño (capturas de revisión)
+.taste-skill
+
+# Logs y editores
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
