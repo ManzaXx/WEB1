@@ -3,7 +3,7 @@
 Repositorio de las entregas de la asignatura **Web Development I** (3.º curso).
 Autor: Pablo Manzanedo.
 
-Los proyectos de los Temas 1 y 2 están hechos con **HTML, CSS y JavaScript puro**, sin frameworks; los de los Temas 3, 4 y 5 usan **React 19** (el del Tema 4, además, React Hook Form, Zod y TanStack Query; el del Tema 5, **Tailwind CSS v4**). Los del Tema 1 se prueban abriendo su `index.html` en el navegador (o con Live Server); los de los Temas 2, 3, 4 y 5 usan Vite como servidor de desarrollo (ver su README); el del Tema 4 necesita además su API local (`npm run api`).
+Los proyectos de los Temas 1 y 2 están hechos con **HTML, CSS y JavaScript puro**, sin frameworks; los de los Temas 3, 4 y 5 usan **React 19** (el del Tema 4, además, React Hook Form, Zod y TanStack Query; el del Tema 5, **Tailwind CSS v4**), y el del Tema 6 es una app de **Next.js 16** con App Router, Server Components y un API propio. Los del Tema 1 se prueban abriendo su `index.html` en el navegador (o con Live Server); los de los Temas 2, 3, 4 y 5 usan Vite como servidor de desarrollo (ver su README); el del Tema 4 necesita además su API local (`npm run api`); el del Tema 6 se arranca con `npm run dev` de Next.js (y está desplegado en Vercel).
 
 Cada tema tiene además una carpeta **`misionesClase/`** con los ejercicios propuestos de sus apuntes ya resueltos, y su README marca cuáles están hechos.
 
@@ -17,6 +17,7 @@ Cada tema tiene además una carpeta **`misionesClase/`** con los ejercicios prop
 | Tema 3 | **Nevera vacía · React** — Misión M3 · Reactor Core | [`Tema3/Reactor_Core/`](Tema3/Reactor_Core/) | La nevera de la M2 en React 19 + Vite: llenas la nevera con hasta 5 ingredientes y salen primero las recetas que aprovechan más, con % de la receta, sustitutos, lista de la compra y favoritos. Custom hooks `useFetch` y `useLocalStorage` y tests con Vitest. | [README de la misión](Tema3/Reactor_Core/README.md) |
 | Tema 4 | **Recetario de la Nevera** — Misión M4 · Full Contact Forms | [`Tema4/Full_Contact_Forms/`](Tema4/Full_Contact_Forms/) | Publica recetas con un formulario no controlado (React Hook Form) validado por un esquema Zod con refinamientos (vegana, fácil ≤ 45 min, sin repetidos) y listado de la comunidad con TanStack Query (filtros, invalidación, borrado). La respuesta del API también se valida con Zod y atrapa una receta corrupta (bonus). | [README de la misión](Tema4/Full_Contact_Forms/README.md) |
 | Tema 5 | **Nevera vacía · landing** — Misión M5 · Pixel Perfect | [`Tema5/Pixel_Perfect/`](Tema5/Pixel_Perfect/) | Landing page de la app maquetada con Tailwind CSS v4 en configuración CSS-first (`@import` + `@theme`, sin `tailwind.config.js`): mobile-first, Flexbox y Grid, modo oscuro con `dark:` («apagar la luz de la nevera»), un probador que busca recetas reales en TheMealDB (con respaldo local sin conexión) y animaciones de entrada registradas en `@theme` (bonus). | [README de la misión](Tema5/Pixel_Perfect/README.md) |
+| Tema 6 | **Tu sala** — Misión M6 · Boss Final: Next.js | [`Tema6/Boss_Final/`](Tema6/Boss_Final/) | App de Next.js 16 (App Router, TypeScript, Tailwind v4) para recorrer las obras de dominio público del Museo de Arte de Cleveland y colgar diez en tu propia sala: layouts anidados, rutas dinámicas `[slug]`, Server Components con `'use cache'`, un API propio (`/api/sala`, GET/POST/PATCH/DELETE con cookie `httpOnly`), `notFound()` y `error.tsx`, y la pared de cada obra pintada del tono del cuadro. 141 tests con Vitest y Testing Library. | [README de la misión](Tema6/Boss_Final/README.md) |
 | Temas 1-4 | **Misiones de clase** | [`Tema1/misionesClase/`](Tema1/misionesClase/), [`Tema2/misionesClase/`](Tema2/misionesClase/), [`Tema3/misionesClase/`](Tema3/misionesClase/), [`Tema4/misionesClase/`](Tema4/misionesClase/) | Los ejercicios propuestos de los apuntes de cada tema, resueltos: Temas 1 y 2 en HTML + JS (uno por carpeta; el 12 y el 13 del Tema 2 con Vite y TypeScript) y Temas 3 y 4 en un proyecto Vite + React con un componente por ejercicio. | README de cada carpeta |
 
 ## Estructura del repositorio
@@ -57,12 +58,20 @@ WEB1/
 │   │   ├── package.json
 │   │   └── src/                   ← schemas/, services/, queries/, components/, logic/, styles/
 │   └── misionesClase/             ← ejercicios de clase del Tema 4
-└── Tema5/
-    └── Pixel_Perfect/             ← Misión M5 (React + Tailwind CSS v4)
-        ├── README.md
-        ├── package.json           ← tailwindcss y @tailwindcss/vite
-        ├── public/                ← fotos y vídeo con licencia libre (créditos en docs/)
-        └── src/                   ← index.css (@theme), components/, data/, logic/, hooks/
+├── Tema5/
+│   └── Pixel_Perfect/             ← Misión M5 (React + Tailwind CSS v4)
+│       ├── README.md
+│       ├── package.json           ← tailwindcss y @tailwindcss/vite
+│       ├── public/                ← fotos y vídeo con licencia libre (créditos en docs/)
+│       └── src/                   ← index.css (@theme), components/, data/, logic/, hooks/
+└── Tema6/
+    └── Boss_Final/                ← Misión M6 (Next.js 16 + App Router + TypeScript)
+        ├── README.md              ← rutas, frontera servidor/cliente, API, uso de IA y autopsia
+        ├── package.json           ← next, react, zod, sharp, vitest
+        ├── app/                   ← layouts anidados, coleccion/[slug], artistas/[slug], sala/, expo/[slug], api/sala/
+        ├── components/            ← Server Components y 6 Client Components
+        ├── lib/                   ← museo/ (red, Zod, 'use cache', color), sala/ (modelo, API, cookie), slug, expo
+        └── tests/                 ← 141 tests (lógica, Route Handlers y componentes)
 ```
 
 ## Detalle por proyecto
@@ -123,6 +132,20 @@ WEB1/
 - **Uso de IA y autopsia:** en su [README](Tema5/Pixel_Perfect/README.md).
 - **Historial:** el desarrollo por fases se puede seguir en los commits (proyecto y tokens → datos y lógica → cabecera y hero → secciones → pie y créditos → README).
 
+### Tema 6 · Tu sala (M6 · Boss Final: Next.js)
+
+- **Archivos:** las rutas en [`app/`](Tema6/Boss_Final/app/) (layouts anidados en [`coleccion/`](Tema6/Boss_Final/app/coleccion/layout.tsx) y [`sala/`](Tema6/Boss_Final/app/sala/layout.tsx)), el API propio en [`app/api/sala/`](Tema6/Boss_Final/app/api/sala/route.ts), los datos del museo en [`lib/museo/`](Tema6/Boss_Final/lib/museo/) y la lógica de la sala en [`lib/sala/modelo.ts`](Tema6/Boss_Final/lib/sala/modelo.ts).
+- **Qué hace:** buscas en la colección de dominio público del Museo de Arte de Cleveland, abres una obra (su pared toma el tono predominante del cuadro) y la cuelgas en tu sala, donde caben diez. Ahí las ordenas, les escribes una nota para la cartela, las recorres en una visita guiada y compartes la exposición con un enlace.
+- **Contenidos trabajados:**
+  - App Router con layouts anidados y rutas dinámicas `[slug]` con `await params`, `generateStaticParams`, `generateMetadata` y redirección al slug canónico;
+  - Server Components por defecto y solo 5 Client Components interactivos, cada uno con su justificación;
+  - Route Handlers con GET/POST/PATCH/DELETE y códigos 200/201/204/400/404/409/413/415/422/502, validados con Zod, sobre una cookie `httpOnly`;
+  - fetch en el servidor con `'use cache'` + `cacheLife` (Cache Components de Next 16), `<Suspense>`, `notFound()`, `loading.tsx` y `error.tsx` por sección;
+  - bonus: tests con Vitest y Testing Library (lógica con casos límite, los Route Handlers con `NextRequest` y los componentes interactivos) y despliegue en Vercel.
+- **Cómo probarlo:** `cd Tema6/Boss_Final`, `npm install` y `npm run dev`; `npm test` para los tests.
+- **Uso de IA y autopsia:** en su [README](Tema6/Boss_Final/README.md), con la supervisión del agente (qué le pedí, dónde se equivocó y cómo lo detecté).
+- **Historial:** el desarrollo por fases se puede seguir en los commits (proyecto → datos → API → cambio de museo y diseño → rutas → color → tests → revisión → README).
+
 ### Misiones de clase
 
 Cada tema tiene una carpeta `misionesClase/` con un README que lista los ejercicios propuestos del tema y las misiones de clase (code review, boss fights, retos del cuaderno). Cada ejercicio se subirá en su propia subcarpeta y se marcará en la lista.
@@ -135,5 +158,6 @@ Cada tema tiene una carpeta `misionesClase/` con un README que lista los ejercic
 4. La entrega evaluable del Tema 3 es **[`Tema3/Reactor_Core/`](Tema3/Reactor_Core/)**; su README contiene los componentes, el estado, los efectos, el uso de IA y la autopsia.
 5. La entrega evaluable del Tema 4 es **[`Tema4/Full_Contact_Forms/`](Tema4/Full_Contact_Forms/)**; su README contiene el formulario, el esquema Zod, las queries, el bonus, el uso de IA y la autopsia.
 6. La entrega evaluable del Tema 5 es **[`Tema5/Pixel_Perfect/`](Tema5/Pixel_Perfect/)**; su README contiene los tokens de `@theme`, el responsive, Flexbox y Grid, el modo oscuro, el bonus, el uso de IA y la autopsia.
-7. Las carpetas `TemaN/misionesClase/` son ejercicios de clase, no entregas de misión.
-8. Las nuevas entregas se irán añadiendo en carpetas `TemaN/` y en la tabla del índice.
+7. La entrega evaluable del Tema 6 es **[`Tema6/Boss_Final/`](Tema6/Boss_Final/)**; su README contiene las rutas, la frontera servidor/cliente, el API propio, el data fetching, los tests, el uso de IA y la autopsia.
+8. Las carpetas `TemaN/misionesClase/` son ejercicios de clase, no entregas de misión.
+9. Las nuevas entregas se irán añadiendo en carpetas `TemaN/` y en la tabla del índice.

@@ -33,6 +33,10 @@
   --text-titulo: clamp(2.5rem, 5.5vw, 5.25rem);
   --text-titulo--line-height: 0.98;
   --text-titulo--letter-spacing: -0.03em;
+  /* Títulos de obra largos (series de grabados): un paso por debajo del titular. */
+  --text-titulo-largo: clamp(2rem, 3.4vw, 3.5rem);
+  --text-titulo-largo--line-height: 1.02;
+  --text-titulo-largo--letter-spacing: -0.02em;
   --text-subtitulo: clamp(1.625rem, 2.6vw, 2.375rem);
   --text-subtitulo--line-height: 1.08;
   --text-subtitulo--letter-spacing: -0.015em;
