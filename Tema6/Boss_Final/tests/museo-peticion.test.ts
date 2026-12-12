@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { colorDePared, rgbAHsl, tonoPredominante } from "@/lib/museo/color";
 import { ArtistaSchema, ObraDetalleSchema, ObraResumenSchema, respuestaUna } from "@/lib/museo/esquemas";
-import { construirBusqueda, esTipo, ErrorMuseo, PAGINA_MAXIMA, paginaValida, pedirAlMuseo } from "@/lib/museo/peticion";
+import { construirBusqueda, esTipo, ErrorMuseo, limpiarBusqueda, PAGINA_MAXIMA, paginaValida, pedirAlMuseo } from "@/lib/museo/peticion";
 
 // Respuesta real del museo (recortada) para la obra 136510, «Water Lilies (Agapanthus)».
 const OBRA_CRUDA = {
@@ -200,5 +200,22 @@ describe("tonoPredominante (de los píxeles de la imagen al tono de la pared)", 
   it("sin píxeles devuelve un tono neutro en vez de NaN", () => {
     expect(tonoPredominante([])).toEqual({ h: 0, s: 0, l: 0 });
     expect(tonoPredominante([255, 0])).toEqual({ h: 0, s: 0, l: 0 }); // trío incompleto
+  });
+});
+
+describe("limpiarBusqueda (el cortafuegos del museo da 403 a lo que parece HTML)", () => {
+  it.each([
+    ["<script>alert(1)</script>", "alert(1)"],
+    ["<b>monet</b> & co", "monet & co"],
+    ["a < b > c", "a b c"],
+    ["1 < 2", "1 2"],
+    ["water lilies 50%", "water lilies 50%"],
+    ["   ", ""],
+  ])("«%s» → «%s»", (entrada, salida) => {
+    expect(limpiarBusqueda(entrada)).toBe(salida);
+  });
+
+  it("construirBusqueda usa siempre el texto limpio", () => {
+    expect(construirBusqueda({ texto: "<img src=x onerror=alert(1)>monet" }, ["id"]).get("q")).toBe("monet");
   });
 });

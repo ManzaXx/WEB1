@@ -94,6 +94,8 @@
     color: var(--color-tinta);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; /* sin la espera del doble toque en móvil */
+    color-scheme: light;
     scrollbar-gutter: stable;
   }
 

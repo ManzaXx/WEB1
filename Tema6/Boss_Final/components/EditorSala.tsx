@@ -23,17 +23,21 @@ export function EditorSala({ inicial }: { inicial: SalaConObras }) {
   const [piezas, setPiezas] = useState<PiezaConObra[]>(inicial.piezas);
   const [mensaje, setMensaje] = useState<Mensaje>(null);
   const [confirmarVaciar, setConfirmarVaciar] = useState(false);
+  /** Última obra descolgada, para poder deshacerlo (en vez de pedir confirmación a cada una). */
+  const [deshacer, setDeshacer] = useState<{ pieza: PiezaConObra; indice: number } | null>(null);
   const [pendiente, iniciar] = useTransition();
 
   /** Aplica un cambio local, llama al API y lo deshace si falla. */
-  function cambiar(nuevas: PiezaConObra[], llamada: () => Promise<unknown>, exito: string, refrescar = false) {
+  function cambiar(nuevas: PiezaConObra[], llamada: () => Promise<unknown>, exito: string, refrescar = false, alAcabar?: () => void) {
     const anteriores = piezas;
     setPiezas(nuevas);
     setMensaje(null);
+    setDeshacer(null);
     iniciar(async () => {
       try {
         await llamada();
         setMensaje({ texto: exito, error: false });
+        alAcabar?.();
         if (refrescar) router.refresh(); // el contador de la cabecera es un Server Component
       } catch (error) {
         setPiezas(anteriores);
@@ -51,10 +55,30 @@ export function EditorSala({ inicial }: { inicial: SalaConObras }) {
   }
 
   function descolgar(pieza: PiezaConObra) {
+    const indice = piezas.indexOf(pieza);
     cambiar(
       piezas.filter((p) => p.obraId !== pieza.obraId),
       () => salaApi.descolgar(pieza.obraId),
       `Has descolgado «${pieza.obra?.titulo ?? "la obra"}».`,
+      true,
+      () => setDeshacer({ pieza, indice }),
+    );
+  }
+
+  /** Vuelve a colgar la obra en el mismo lugar y con su nota: tres llamadas al API, en orden. */
+  function deshacerDescolgar() {
+    if (!deshacer) return;
+    const { pieza, indice } = deshacer;
+    const nuevas = [...piezas];
+    nuevas.splice(indice, 0, pieza);
+    cambiar(
+      nuevas,
+      async () => {
+        await salaApi.colgar(pieza.obraId);
+        if (pieza.nota) await salaApi.anotar(pieza.obraId, pieza.nota);
+        await salaApi.mover(pieza.obraId, indice);
+      },
+      `«${pieza.obra?.titulo ?? "La obra"}» vuelve a estar en su sitio.`,
       true,
     );
   }
@@ -92,17 +116,28 @@ export function EditorSala({ inicial }: { inicial: SalaConObras }) {
   return (
     <div>
       <form onSubmit={renombrar} className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:basis-0 sm:grow">
           <label htmlFor="titulo-expo" className="block text-tinta-suave">
             Título de tu exposición
           </label>
-          <input
+          {/* textarea de una fila que crece (field-sizing): un título largo se lee entero en móvil.
+              Enter guarda como en un campo normal, sin meter saltos de línea. */}
+          <textarea
             id="titulo-expo"
+            name="titulo"
+            autoComplete="off"
+            rows={1}
             value={titulo}
-            onChange={(e) => setTitulo(e.target.value)}
+            onChange={(e) => setTitulo(e.target.value.replace(/\n/g, " "))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
             maxLength={MAX_TITULO}
             required
-            className="mt-2 block w-full bg-transparent font-serif text-titulo focus-visible:outline-offset-4"
+            className="mt-2 block w-full min-w-0 resize-none overflow-hidden bg-transparent font-serif text-titulo text-balance field-sizing-content focus-visible:outline-offset-4"
           />
         </div>
         <button type="submit" disabled={pendiente} className="min-h-toque bg-yeso-alto px-5 transition-colors duration-200 hover:bg-yeso-bajo disabled:cursor-wait">
@@ -110,9 +145,16 @@ export function EditorSala({ inicial }: { inicial: SalaConObras }) {
         </button>
       </form>
 
-      <p role="status" className={`mt-4 min-h-6 text-nota ${mensaje?.error ? "text-carmin" : "text-tinta-suave"}`}>
-        {mensaje?.texto ?? ""}
-      </p>
+      <div className="mt-4 flex min-h-toque flex-wrap items-center gap-x-4">
+        <p role="status" className={`text-nota ${mensaje?.error ? "text-carmin" : "text-tinta-suave"}`}>
+          {mensaje?.texto ?? ""}
+        </p>
+        {deshacer ? (
+          <button type="button" onClick={deshacerDescolgar} disabled={pendiente} className="min-h-toque px-1 text-nota font-medium underline underline-offset-4 hover:text-carmin">
+            Deshacer
+          </button>
+        ) : null}
+      </div>
 
       {piezas.length === 0 ? (
         <div className="mt-10 grid gap-8 bg-yeso-alto p-8 md:grid-cols-2 md:p-12">
@@ -217,7 +259,7 @@ function FilaPieza({ pieza, indice, total, pendiente, onMover, onDescolgar, onGu
         <p className="text-nota text-tinta-suave">
           Lugar {indice + 1} de {total}
         </p>
-        <h3 className="font-serif text-subtitulo text-balance">
+        <h3 className="font-serif text-subtitulo text-balance wrap-break-word">
           {obra ? (
             <Link href={`/coleccion/${crearSlug(obra.titulo, obra.id)}`} className="hover:text-carmin">
               {nombre}
@@ -234,14 +276,16 @@ function FilaPieza({ pieza, indice, total, pendiente, onMover, onDescolgar, onGu
           </label>
           <textarea
             id={idNota}
+            name="nota"
+            autoComplete="off"
             value={nota}
             onChange={(e) => setNota(e.target.value)}
             onKeyDown={teclas}
             maxLength={MAX_NOTA}
             rows={2}
-            placeholder="Por qué la has colgado aquí"
+            placeholder="Por qué la has colgado aquí…"
             aria-describedby={`${idNota}-cuenta`}
-            className="mt-1 block w-full max-w-lectura resize-y bg-marco px-3 py-2 placeholder:text-tinta-suave"
+            className="mt-1 block min-h-18 w-full max-w-lectura resize-y bg-marco px-3 py-2 field-sizing-content placeholder:text-tinta-suave"
           />
           <div className="mt-2 flex max-w-lectura items-center justify-between gap-3">
             <span id={`${idNota}-cuenta`} className="text-nota text-tinta-suave tabular-nums">

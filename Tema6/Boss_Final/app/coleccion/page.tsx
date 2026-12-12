@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ParedEsqueleto } from "@/components/Esqueletos";
 import { MuroObras } from "@/components/MuroObras";
 import { buscarObras } from "@/lib/museo/api";
-import { esTipo, PAGINA_MAXIMA, paginaValida, RESULTADOS_POR_PAGINA, TIPOS, type Tipo } from "@/lib/museo/peticion";
+import { esTipo, limpiarBusqueda, PAGINA_MAXIMA, paginaValida, RESULTADOS_POR_PAGINA, TIPOS, type Tipo } from "@/lib/museo/peticion";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
@@ -30,11 +31,13 @@ const SUGERENCIAS = ["Monet", "Hokusai", "portrait", "landscape", "Rembrandt", "
 // propio componente dentro de <Suspense>: el título y el hueco se sirven al instante.
 async function Resultados({ searchParams }: Pick<PageProps<"/coleccion">, "searchParams">) {
   const params = await searchParams;
-  const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const q = typeof params.q === "string" ? limpiarBusqueda(params.q) : "";
   const tipo = esTipo(params.tipo) ? params.tipo : undefined;
   const pagina = paginaValida(params.pagina);
 
   const { obras, total, paginas } = await buscarObras({ texto: q, tipo, pagina, porPagina: RESULTADOS_POR_PAGINA });
+  // Una página más allá del final (enlace viejo, URL tocada a mano) lleva a la última que existe.
+  if (total > 0 && pagina > paginas) redirect(urlColeccion({ q, tipo, pagina: paginas }));
 
   return (
     <>

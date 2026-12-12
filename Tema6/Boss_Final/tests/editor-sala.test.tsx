@@ -97,6 +97,24 @@ describe("EditorSala", () => {
     expect(router.refresh).toHaveBeenCalled();
   });
 
+  it("descolgar se puede deshacer: vuelve a su sitio con su nota", async () => {
+    fetchFalso.mockImplementation(async (_url, init) => (init?.method === "DELETE" ? new Response(null, { status: 204 }) : respuestaJson({}, 200)));
+    render(<EditorSala inicial={SALA} />);
+
+    const fila = screen.getByRole("heading", { name: "Segunda" }).closest("li")!;
+    await userEvent.click(within(fila).getByRole("button", { name: "Descolgar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Deshacer" }));
+
+    expect(ordenVisible()).toEqual(["Primera", "Segunda", "Tercera"]);
+    const llamadas = fetchFalso.mock.calls.slice(1).map(([url, init]) => `${init?.method} ${url} ${init?.body ?? ""}`);
+    expect(llamadas).toEqual([
+      'POST /api/sala {"obraId":2}',
+      'PATCH /api/sala/2 {"nota":"Mi favorita"}',
+      'PATCH /api/sala/2 {"posicion":1}',
+    ]);
+    expect(await screen.findByRole("status")).toHaveTextContent("vuelve a estar en su sitio");
+  });
+
   it("vaciar pide confirmación antes de borrar nada", async () => {
     fetchFalso.mockResolvedValue(new Response(null, { status: 204 }));
     render(<EditorSala inicial={SALA} />);

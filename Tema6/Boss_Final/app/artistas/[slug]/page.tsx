@@ -7,6 +7,8 @@ import { buscarObras, obtenerArtista, type Artista } from "@/lib/museo/api";
 import { crearSlug, idDesdeSlug } from "@/lib/slug";
 import { recortar } from "@/lib/texto";
 
+const numero = new Intl.NumberFormat("es-ES");
+
 // Ficha de artista: /artistas/[slug], p. ej. «claude-monet-1844». Misma receta que las obras:
 // id al final del slug, notFound() si no existe, redirección a la URL canónica y datos en el servidor.
 
@@ -37,7 +39,7 @@ async function ObrasDelArtista({ nombre }: { nombre: string }) {
   return (
     <>
       <p className="mb-8 text-tinta-suave">
-        {total > obras.length ? `Las ${obras.length} primeras de ${total} obras` : `${total} ${total === 1 ? "obra" : "obras"}`} de dominio público
+        {total > obras.length ? `Las ${obras.length} primeras de ${numero.format(total)} obras` : `${numero.format(total)} ${total === 1 ? "obra" : "obras"}`} de dominio público
       </p>
       <MuroObras obras={obras} prioridad={4} />
     </>

@@ -49,6 +49,20 @@ export interface Busqueda {
   porPagina?: number;
 }
 
+/**
+ * Limpia lo que escribe el usuario antes de mandarlo al buscador del museo. El cortafuegos del
+ * museo responde 403 a cualquier texto con forma de etiqueta HTML («<script>…»), y eso acababa en
+ * la página de error. Se quitan las etiquetas y los < > sueltos; el resto de símbolos sí los acepta.
+ */
+export function limpiarBusqueda(texto: string | null | undefined): string {
+  return (texto ?? "")
+    .replace(/<\/?[a-z][^>]*>?/gi, " ") // etiquetas: < seguido de letra o /
+    .replace(/[<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+}
+
 /** Normaliza el número de página que llega de la URL: entero entre 1 y PAGINA_MAXIMA. */
 export function paginaValida(pagina: unknown): number {
   const n = Math.trunc(Number(pagina));
@@ -61,8 +75,8 @@ export function paginaValida(pagina: unknown): number {
  */
 export function construirBusqueda({ texto, pagina = 1, tipo, artista, porPagina = RESULTADOS_POR_PAGINA }: Busqueda, campos: readonly string[]) {
   const p = new URLSearchParams({ has_image: "1", cc0: "1" });
-  const limpio = texto?.trim();
-  if (limpio) p.set("q", limpio.slice(0, 100));
+  const limpio = limpiarBusqueda(texto);
+  if (limpio) p.set("q", limpio);
   if (tipo) p.set("type", tipo);
   if (artista?.trim()) p.set("artists", artista.trim());
   p.set("limit", String(porPagina));

@@ -19,12 +19,12 @@ async function ContadorSala() {
 
 export function Cabecera() {
   return (
-    <header className="mx-auto flex w-full max-w-app items-center justify-between gap-6 px-margen py-3">
-      <Link href="/" className="inline-flex min-h-toque items-center font-serif text-subtitulo">
+    <header className="mx-auto flex w-full max-w-app flex-wrap items-center justify-between gap-x-6 px-margen py-3">
+      <Link href="/" translate="no" className="inline-flex min-h-toque shrink-0 items-center font-serif text-subtitulo whitespace-nowrap">
         Tu sala
       </Link>
       <nav aria-label="Principal">
-        <ul className="flex items-center gap-5 sm:gap-8">
+        <ul className="flex items-center gap-4 text-nota whitespace-nowrap sm:gap-8 sm:text-cuerpo">
           <li>
             <NavEnlace href="/coleccion">Colección</NavEnlace>
           </li>

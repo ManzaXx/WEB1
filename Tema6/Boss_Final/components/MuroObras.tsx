@@ -34,7 +34,7 @@ export function MuroObras({ obras, prioridad = 0 }: Props) {
               sizes="(min-width: 80rem) 22vw, (min-width: 48rem) 30vw, 46vw"
               className="transition-transform duration-300 ease-museo group-hover:-translate-y-1 group-active:translate-y-0"
             />
-            <p className="mt-3 font-serif text-subtitulo/none text-balance group-hover:text-carmin">{obra.titulo}</p>
+            <p className="mt-3 font-serif text-subtitulo/none text-balance wrap-break-word group-hover:text-carmin">{obra.titulo}</p>
             <p className="mt-1 text-nota text-tinta-suave">
               {obra.artista}
               {obra.fecha ? `, ${obra.fecha}` : ""}

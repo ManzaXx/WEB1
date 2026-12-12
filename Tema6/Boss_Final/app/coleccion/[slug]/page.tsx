@@ -106,7 +106,7 @@ export default async function PaginaObra({ params }: PageProps<"/coleccion/[slug
           </div>
 
           <div className="lg:col-span-5 xl:col-span-4">
-            <h1 id="titulo-obra" className="font-serif text-titulo text-balance">
+            <h1 id="titulo-obra" className="font-serif text-titulo text-balance wrap-break-word">
               {obra.titulo}
             </h1>
             <p className="mt-4 text-subtitulo/snug">
