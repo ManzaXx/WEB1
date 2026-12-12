@@ -3,7 +3,7 @@
 Repositorio de las entregas de la asignatura **Web Development I** (3.º curso).
 Autor: Pablo Manzanedo.
 
-Los proyectos de los Temas 1 y 2 están hechos con **HTML, CSS y JavaScript puro**, sin frameworks; los de los Temas 3, 4 y 5 usan **React 19** (el del Tema 4, además, React Hook Form, Zod y TanStack Query; el del Tema 5, **Tailwind CSS v4**), y el del Tema 6 es una app de **Next.js 16** con App Router, Server Components y un API propio. Los del Tema 1 se prueban abriendo su `index.html` en el navegador (o con Live Server); los de los Temas 2, 3, 4 y 5 usan Vite como servidor de desarrollo (ver su README); el del Tema 4 necesita además su API local (`npm run api`); el del Tema 6 se arranca con `npm run dev` de Next.js (y está desplegado en Vercel).
+Los proyectos de los Temas 1 y 2 están hechos con **HTML, CSS y JavaScript puro**, sin frameworks; los de los Temas 3, 4 y 5 usan **React 19** (el del Tema 4, además, React Hook Form, Zod y TanStack Query; el del Tema 5, **Tailwind CSS v4**), y el del Tema 6 es una app de **Next.js 16** con App Router, Server Components y un API propio. Los del Tema 1 se prueban abriendo su `index.html` en el navegador (o con Live Server); los de los Temas 2, 3, 4 y 5 usan Vite como servidor de desarrollo (ver su README); el del Tema 4 necesita además su API local (`npm run api`); el del Tema 6 se arranca con `npm run dev` de Next.js y está desplegado en Vercel: **https://tu-sala.vercel.app**.
 
 Cada tema tiene además una carpeta **`misionesClase/`** con los ejercicios propuestos de sus apuntes ya resueltos, y su README marca cuáles están hechos.
 

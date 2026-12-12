@@ -4,8 +4,12 @@
 
 Una app de **Next.js 16 (App Router)** para recorrer las más de cuarenta mil obras de dominio público del **Museo de Arte de Cleveland**, colgar diez en tu propia sala, ordenarlas, escribirles una nota en la cartela, recorrerlas en una visita guiada y compartirlas con un enlace. La pared de cada obra se pinta del tono predominante del cuadro.
 
-- **Producción (Vercel):** _pendiente de despliegue: la URL se añade aquí al publicar._
+- **Producción (Vercel):** **https://tu-sala.vercel.app**
 - **Stack:** Next.js 16.5 · React 19 · TypeScript · Tailwind CSS v4 · Zod 4 · sharp · Vitest 5 + Testing Library.
+
+## Despliegue
+
+En Vercel, como proyecto `tu-sala` con `Tema6/Boss_Final` como carpeta raíz (el repositorio tiene una carpeta por tema). No hace falta ninguna variable de entorno: `metadataBase` toma el dominio de `VERCEL_PROJECT_PRODUCTION_URL`, que pone Vercel.
 
 ## Cómo probarlo
 
@@ -208,12 +212,14 @@ Además, mi configuración de Claude Code le obliga a pasar siempre por unas ski
 | El título de la exposición era un `<input>` y a 320&nbsp;px solo se leía «Exposició»; la cabecera partía «Tu sala» en dos líneas | Capturas a 320&nbsp;px con una sala llena de títulos reales larguísimos | Un `textarea` de una fila que crece (`field-sizing: content`) con Enter para guardar; la cabecera pasa a dos filas sin partir palabras |
 | En la portada quedaba una franja clara vacía entre dos bloques oscuros | Captura de la página entera a 1280&nbsp;px | Otro orden: «cómo funciona» después de la portada y el muro de obras cerrando la página |
 | La paleta del boceto (crema con terracota) y la palabra en cursiva del titular | Las reglas de diseño de mi configuración prohíben justo eso | Pared de yeso neutra, carmín de museo y titulares de un solo estilo |
+| Tras cambiar de museo, la **descripción de la web** (metadatos del layout raíz) seguía diciendo «Art Institute of Chicago» | Releyendo el layout al preparar el despliegue, y luego con un `grep` de todo el proyecto buscando restos del primer museo | Texto corregido; el `grep` ya no encuentra nada |
 | Tras borrar ficheros, el servidor de desarrollo decía «obtenerObras is not a function» | En los **registros del servidor**: quedaba un `import` a un fichero ya borrado | Quitar el import y reiniciar el servidor |
 | Errores pequeños de arranque: `create-next-app` no acepta mayúsculas en el nombre, Vitest 5 choca con `@types/node@20`, y un test tenía una marca de tiempo calculada mal a mano | Los mensajes de npm y el propio test | Nombre `tu-sala` con la carpeta renombrada, `@types/node@24` (como dice la guía de Next) y calcular la marca de tiempo en el test |
 
 ### Qué comprobé yo
 
 - `npm test` (141 en verde), `tsc --noEmit`, `eslint` sin avisos y `next build` sin errores en cada fase.
+- El despliegue en Vercel desde fuera, sin sesión: todas las rutas responden, `/no-existe` da 404, el API da 201 con `Location` y 405 a `PUT`, las imágenes cargan y `sharp` calcula la pared en las funciones de Vercel.
 - Los códigos de estado del API con `curl` sobre el build de producción (`201` con `Location`, `204`, `405` con `Allow`, `422`…).
 - La app en un navegador real (navegador de Claude y Playwright) a 320, 375 y 1280&nbsp;px: sin scroll horizontal, titulares en dos líneas, sin imágenes rotas y la cookie invisible para `document.cookie`.
 - La prueba de mutación del editor (quitar una línea y ver que el test falla).

@@ -11,10 +11,14 @@ const serif = Instrument_Serif({ weight: "400", subsets: ["latin"], variable: "-
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--fuente-sans", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  // En Vercel, VERCEL_PROJECT_PRODUCTION_URL trae el dominio de producción (tu-sala.vercel.app):
+  // así las imágenes de Open Graph salen con URL absoluta buena al compartir un enlace.
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000",
+  ),
   title: { default: "Tu sala · Cuelga tu propia exposición", template: "%s · Tu sala" },
   description:
-    "Recorre la colección de dominio público del Art Institute of Chicago, cuelga tus obras favoritas en tu propia sala, ordénalas, escríbeles una nota y compártela.",
+    "Recorre la colección de dominio público del Museo de Arte de Cleveland, cuelga tus obras favoritas en tu propia sala, ordénalas, escríbeles una nota y compártela.",
 };
 
 export const viewport: Viewport = {
