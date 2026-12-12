@@ -9,7 +9,13 @@ Una app de **Next.js 16 (App Router)** para recorrer las más de cuarenta mil ob
 
 ## Despliegue
 
-En Vercel, como proyecto `tu-sala` con `Tema6/Boss_Final` como carpeta raíz (el repositorio tiene una carpeta por tema). No hace falta ninguna variable de entorno: `metadataBase` toma el dominio de `VERCEL_PROJECT_PRODUCTION_URL`, que pone Vercel.
+En Vercel, como proyecto `tu-sala` **conectado a este repositorio de GitHub**: cada push a `main` despliega en producción y cada rama tiene su vista previa. Ajustes del proyecto:
+
+- **Carpeta raíz:** `Tema6/Boss_Final` (el repositorio tiene una carpeta por tema).
+- **Node.js 24.x**, el mismo que en local.
+- **Comando para omitir el build:** `git diff HEAD^ HEAD --quiet -- .`. Si un push no toca esta carpeta (por ejemplo, un cambio en otro tema), Vercel no vuelve a construir la app.
+
+No hace falta ninguna variable de entorno: `metadataBase` toma el dominio de `VERCEL_PROJECT_PRODUCTION_URL`, que pone Vercel.
 
 ## Cómo probarlo
 
