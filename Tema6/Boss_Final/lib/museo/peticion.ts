@@ -6,10 +6,9 @@ import type { z } from "zod";
 //   · red caída / 5xx / 429   → ErrorMuseo → lo recoge el error.tsx más cercano
 //   · JSON con forma inesperada → ErrorMuseo (tipo "datos") → también error.tsx
 
-export const API_MUSEO = "https://api.artic.edu/api/v1";
+export const API_MUSEO = "https://openaccess-api.clevelandart.org/api";
 
-/** El museo pide identificar a los clientes con esta cabecera. Sin datos personales. */
-const CABECERAS = { "AIC-User-Agent": "tu-sala (proyecto educativo WEB1)", Accept: "application/json" };
+const CABECERAS = { Accept: "application/json" };
 
 export type TipoError = "red" | "http" | "datos";
 
@@ -25,42 +24,49 @@ export class ErrorMuseo extends Error {
 }
 
 export const RESULTADOS_POR_PAGINA = 24;
-/** El buscador del museo se niega a pasar del resultado 1000. */
-export const PAGINA_MAXIMA = Math.floor(1000 / RESULTADOS_POR_PAGINA);
+/** Tope razonable de páginas: más allá nadie navega y así no se piden desplazamientos absurdos. */
+export const PAGINA_MAXIMA = 400;
+
+/** Tipos de obra que se pueden filtrar (valor del museo → nombre en la interfaz). */
+export const TIPOS = {
+  Painting: "Pintura",
+  Drawing: "Dibujo",
+  Print: "Grabado",
+  Photograph: "Fotografía",
+  Sculpture: "Escultura",
+} as const;
+export type Tipo = keyof typeof TIPOS;
+
+export function esTipo(valor: unknown): valor is Tipo {
+  return typeof valor === "string" && Object.hasOwn(TIPOS, valor);
+}
 
 export interface Busqueda {
   texto?: string;
   pagina?: number;
-  artistaId?: number;
+  tipo?: Tipo;
+  artista?: string;
   porPagina?: number;
 }
 
+/** Normaliza el número de página que llega de la URL: entero entre 1 y PAGINA_MAXIMA. */
+export function paginaValida(pagina: unknown): number {
+  const n = Math.trunc(Number(pagina));
+  return Number.isFinite(n) ? Math.min(Math.max(1, n), PAGINA_MAXIMA) : 1;
+}
+
 /**
- * Parámetros del buscador del museo. Siempre filtra por dominio público y con imagen, y el texto
- * va en un multi_match obligatorio para que el total sea el de verdad (con `q=` el museo lo trata
- * como "debería" y devuelve decenas de miles de resultados).
+ * Parámetros del buscador del museo. Siempre filtra por obras con imagen y licencia CC0
+ * (dominio público) y pide solo los campos que se pintan: la respuesta pasa de ~250 KB a ~55 KB.
  */
-export function construirBusqueda({ texto, pagina = 1, artistaId, porPagina = RESULTADOS_POR_PAGINA }: Busqueda, campos: readonly string[]) {
-  const p = new URLSearchParams();
-  const filtros: Array<[string, string]> = [
-    ["[term][is_public_domain]", "true"],
-    ["[exists][field]", "image_id"],
-  ];
-  if (artistaId) filtros.push(["[term][artist_id]", String(artistaId)]);
-  filtros.forEach(([clave, valor], i) => p.set(`query[bool][must][${i}]${clave}`, valor));
-
+export function construirBusqueda({ texto, pagina = 1, tipo, artista, porPagina = RESULTADOS_POR_PAGINA }: Busqueda, campos: readonly string[]) {
+  const p = new URLSearchParams({ has_image: "1", cc0: "1" });
   const limpio = texto?.trim();
-  if (limpio) {
-    const i = filtros.length;
-    p.set(`query[bool][must][${i}][multi_match][query]`, limpio.slice(0, 100));
-    p.set(`query[bool][must][${i}][multi_match][operator]`, "and");
-    ["title", "artist_title", "term_titles", "style_title"].forEach((campo, j) =>
-      p.set(`query[bool][must][${i}][multi_match][fields][${j}]`, campo),
-    );
-  }
-
+  if (limpio) p.set("q", limpio.slice(0, 100));
+  if (tipo) p.set("type", tipo);
+  if (artista?.trim()) p.set("artists", artista.trim());
   p.set("limit", String(porPagina));
-  p.set("page", String(Math.min(Math.max(1, Math.trunc(pagina)), PAGINA_MAXIMA)));
+  p.set("skip", String((paginaValida(pagina) - 1) * porPagina));
   p.set("fields", campos.join(","));
   return p;
 }

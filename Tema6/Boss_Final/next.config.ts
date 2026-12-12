@@ -5,10 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Las obras vienen del servidor IIIF del museo, que ya sirve cada imagen al ancho que se le pida.
-    // Con un loader propio next/image pide el ancho justo a IIIF en vez de pasar por el optimizador.
-    loader: "custom",
-    loaderFile: "./lib/iiif-loader.ts",
+    // Las obras vienen del CDN de acceso abierto del Cleveland Museum of Art (CC0).
+    // next/image las redimensiona al ancho que necesita cada pantalla y las sirve en AVIF/WebP.
+    remotePatterns: [{ protocol: "https", hostname: "openaccess-cdn.clevelandart.org", pathname: "/**" }],
+    formats: ["image/avif", "image/webp"],
   },
   turbopack: {
     rules: {

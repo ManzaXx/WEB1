@@ -1,26 +1,144 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+  Sistema de diseño de «Tu sala» (Tailwind v4, CSS-first como en la M5).
+  La idea: la app es una sala de museo. Paredes de yeso, cuadros con paspartú blanco,
+  cartelas al lado de cada obra y un carmín de señalética para lo que se puede hacer.
+  Todo color, tamaño y espacio de la app sale de aquí: en los componentes no hay hex ni medidas sueltas.
+*/
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@theme {
+  /* Color: un fondo, una tinta, un acento. Los grises son pasos de tono del yeso, no líneas. */
+  --color-yeso: #edece8; /* pared */
+  --color-yeso-alto: #f7f6f3; /* superficie elevada: cartelas, campos */
+  --color-yeso-bajo: #e1dfd9; /* superficie hundida: huecos vacíos, esqueletos */
+  --color-marco: #fbfaf8; /* paspartú alrededor de cada cuadro */
+  --color-tinta: #171615; /* texto principal: 16,1:1 sobre yeso */
+  --color-tinta-suave: #4b4844; /* texto secundario: 8,2:1 sobre yeso */
+  --color-carmin: #a8102a; /* acento (acciones): 6,4:1 sobre yeso */
+  --color-carmin-hondo: #820b20; /* acento pulsado */
+  --color-sala: #1a1918; /* la sala a oscuras: tu exposición */
+  --color-sala-alta: #2a2826; /* superficie sobre la sala */
+  --color-luz: #f1efe9; /* texto sobre la sala: 15,6:1 */
+  --color-luz-suave: #b9b5ad; /* texto secundario sobre la sala: 8,6:1 */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Tipografía: una serif de museo para los carteles y su pareja sans para leer. */
+  --font-serif: var(--fuente-serif), "Times New Roman", serif;
+  --font-sans: var(--fuente-sans), system-ui, sans-serif;
+
+  /* Escala fluida: pocos tamaños y muy separados (cartel ≫ texto). */
+  --text-cartel: clamp(3.25rem, 9vw, 9.5rem);
+  --text-cartel--line-height: 0.92;
+  --text-cartel--letter-spacing: -0.035em;
+  --text-titulo: clamp(2.5rem, 5.5vw, 5.25rem);
+  --text-titulo--line-height: 0.98;
+  --text-titulo--letter-spacing: -0.03em;
+  --text-subtitulo: clamp(1.625rem, 2.6vw, 2.375rem);
+  --text-subtitulo--line-height: 1.08;
+  --text-subtitulo--letter-spacing: -0.015em;
+  --text-cuerpo: 1.0625rem;
+  --text-cuerpo--line-height: 1.6;
+  --text-nota: 0.9375rem;
+  --text-nota--line-height: 1.45;
+
+  /* Espacio: un margen exterior para toda la app y un ritmo entre secciones. */
+  --spacing-margen: clamp(1rem, 4vw, 3.5rem);
+  --spacing-seccion: clamp(5rem, 11vw, 11rem);
+  --spacing-paspartu: clamp(0.5rem, 1.4vw, 1.25rem);
+  --spacing-toque: 2.75rem; /* 44 px: objetivo táctil mínimo */
+
+  /* Anchos de lectura y de la app. */
+  --container-lectura: 38rem;
+  --container-cartela: 22rem;
+  --container-app: 96rem;
+  --container-titular: 12ch; /* el cartel de la portada parte en dos líneas */
+
+  /* Proporciones de los huecos cuando la obra no trae medidas. */
+  --aspect-retrato: 4 / 5;
+  --aspect-apaisado: 3 / 2;
+
+  /* Movimiento: una curva y tres duraciones. */
+  --ease-museo: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-colgar: colgar 600ms var(--ease-museo) both;
+  --animate-aparecer: aparecer 420ms var(--ease-museo) both;
+
+  @keyframes colgar {
+    from {
+      opacity: 0;
+      transform: translateY(1.25rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Retraso escalonado para que las obras de un muro se cuelguen una detrás de otra. */
+@utility retraso-* {
+  animation-delay: calc(--value(integer) * 70ms);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-yeso);
+    color: var(--color-tinta);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-cuerpo);
+    line-height: var(--text-cuerpo--line-height);
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-carmin);
+    color: var(--color-marco);
+  }
+
+  /* Foco visible siempre, del color de la acción. Nunca outline: none sin sustituto. */
+  :focus-visible {
+    outline: 3px solid var(--color-carmin);
+    outline-offset: 3px;
+  }
+
+  /* Los campos a 16 px como mínimo para que iOS no haga zoom al tocarlos. */
+  input,
+  textarea,
+  select {
+    font-size: max(1rem, 1em);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* La pared de una obra toma el tono de su color dominante (dato `color` del museo) con poca
+     saturación y mucha luz, para que la tinta siga leyéndose (≥ 12:1 en todos los tonos). */
+  .muro-obra {
+    background-color: hsl(var(--muro-h, 40) calc(min(var(--muro-s, 10), 30) * 1%) 89%);
+    transition: background-color 600ms var(--ease-museo);
+  }
 }

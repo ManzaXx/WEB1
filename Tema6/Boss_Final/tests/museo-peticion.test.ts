@@ -1,60 +1,71 @@
 import { describe, expect, it, vi } from "vitest";
-import { ObraDetalleSchema, respuestaUna } from "@/lib/museo/esquemas";
-import { construirBusqueda, ErrorMuseo, PAGINA_MAXIMA, pedirAlMuseo } from "@/lib/museo/peticion";
+import { colorDePared, rgbAHsl } from "@/lib/museo/color";
+import { ArtistaSchema, ObraDetalleSchema, ObraResumenSchema, respuestaUna } from "@/lib/museo/esquemas";
+import { construirBusqueda, esTipo, ErrorMuseo, PAGINA_MAXIMA, paginaValida, pedirAlMuseo } from "@/lib/museo/peticion";
 
+// Respuesta real del museo (recortada) para la obra 136510, «Water Lilies (Agapanthus)».
 const OBRA_CRUDA = {
-  id: 27992,
-  title: "A Sunday on La Grande Jatte — 1884",
-  artist_display: "Georges Seurat (French, 1859–1891)",
-  artist_id: 40482,
-  artist_title: "Georges Seurat",
-  date_display: "1884–86",
-  image_id: "2d484387-2509-5e8e-2c43-22f9981972eb",
-  thumbnail: { lqip: "data:image/gif;base64,R0l", width: 9310, height: 6237, alt_text: "Large painting of people." },
-  color: { h: 59.4, s: 12, l: 52, percentage: 0.002 },
-  medium_display: "Oil on canvas",
-  description: "<p>Uno &amp; dos.</p><p>Tres.</p>",
-  is_public_domain: true,
+  id: 136510,
+  title: "Water Lilies (Agapanthus)",
+  creation_date: "c. 1915–26",
+  type: "Painting",
+  creators: [{ id: 1844, description: "Claude Monet (French, 1840–1926)", role: "artist", biography: "Claude Monet spent his youth…" }],
+  images: {
+    web: { url: "https://openaccess-cdn.clevelandart.org/1960.81/1960.81_web.jpg", width: "900", height: "419" },
+    print: { url: "https://openaccess-cdn.clevelandart.org/1960.81/1960.81_print.jpg", width: "3400", height: "1581" },
+  },
+  technique: "oil on canvas",
+  measurements: "Unframed: 201.3 x 425.6 cm",
+  department: "Modern European Painting and Sculpture",
+  culture: ["France, late 19th century-early 20th century"],
+  description: "<p>A skilled horticulturalist &amp; artist.</p><p>Second paragraph.</p>",
+  did_you_know: "Monet designed the garden himself.",
+  creditline: "John L. Severance Fund",
+  url: "https://clevelandart.org/art/1960.81",
+  share_license_status: "CC0",
 };
 
-const fetchQueResponde = (respuesta: Response) => vi.fn<typeof fetch>().mockResolvedValue(respuesta);
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status, headers: { "Content-Type": "application/json" } });
+const fetchQueResponde = (respuesta: Response) => vi.fn<typeof fetch>().mockResolvedValue(respuesta);
 const esquemaObra = respuestaUna(ObraDetalleSchema);
 const params = new URLSearchParams();
 
 describe("pedirAlMuseo", () => {
-  it("transforma la obra cruda al modelo en español", async () => {
-    const obra = await pedirAlMuseo("/artworks/27992", params, esquemaObra, { fetcher: fetchQueResponde(json({ data: OBRA_CRUDA })) });
-    expect(obra?.data).toMatchObject({
-      id: 27992,
-      titulo: "A Sunday on La Grande Jatte — 1884",
-      artista: "Georges Seurat",
-      tecnica: "Oil on canvas",
-      descripcion: ["Uno & dos.", "Tres."],
+  it("transforma la obra cruda al modelo en español (medidas de imagen de texto a número)", async () => {
+    const r = await pedirAlMuseo("/artworks/136510", params, esquemaObra, { fetcher: fetchQueResponde(json({ data: OBRA_CRUDA })) });
+    expect(r?.data).toMatchObject({
+      id: 136510,
+      titulo: "Water Lilies (Agapanthus)",
+      artista: "Claude Monet",
+      artistaId: 1844,
+      imagen: { url: OBRA_CRUDA.images.web.url, ancho: 900, alto: 419 },
+      imagenGrande: { ancho: 3400, alto: 1581 },
+      descripcion: ["A skilled horticulturalist & artist.", "Second paragraph."],
+      curiosidad: "Monet designed the garden himself.",
       dominioPublico: true,
-      color: { h: 59, s: 12, l: 52 },
     });
   });
 
   it("un 404 del museo es null (la página hará notFound), no un error", async () => {
-    const r = await pedirAlMuseo("/artworks/1", params, esquemaObra, { fetcher: fetchQueResponde(json({ status: 404 }, 404)) });
+    const r = await pedirAlMuseo("/artworks/1", params, esquemaObra, { fetcher: fetchQueResponde(json({ detail: "Not found" }, 404)) });
     expect(r).toBeNull();
   });
 
-  it("un 500 del museo lanza ErrorMuseo de tipo http con el estado", async () => {
+  it("un 5xx del museo lanza ErrorMuseo de tipo http con el estado", async () => {
     const promesa = pedirAlMuseo("/artworks/1", params, esquemaObra, { fetcher: fetchQueResponde(json({}, 503)) });
     await expect(promesa).rejects.toMatchObject({ name: "ErrorMuseo", tipo: "http", estado: 503 });
   });
 
   it("si la red falla lanza ErrorMuseo de tipo red", async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"));
-    await expect(pedirAlMuseo("/x", params, esquemaObra, { fetcher })).rejects.toBeInstanceOf(ErrorMuseo);
-    await expect(pedirAlMuseo("/x", params, esquemaObra, { fetcher })).rejects.toMatchObject({ tipo: "red" });
+    const promesa = pedirAlMuseo("/x", params, esquemaObra, { fetcher });
+    await expect(promesa).rejects.toBeInstanceOf(ErrorMuseo);
+    await expect(promesa).rejects.toMatchObject({ tipo: "red" });
   });
 
   it("si los datos no cumplen el esquema lanza ErrorMuseo de tipo datos", async () => {
-    const sinId = { data: { ...OBRA_CRUDA, id: "no-soy-un-numero" } };
-    await expect(pedirAlMuseo("/x", params, esquemaObra, { fetcher: fetchQueResponde(json(sinId)) })).rejects.toMatchObject({ tipo: "datos" });
+    const roto = { data: { ...OBRA_CRUDA, id: "no-soy-un-numero" } };
+    await expect(pedirAlMuseo("/x", params, esquemaObra, { fetcher: fetchQueResponde(json(roto)) })).rejects.toMatchObject({ tipo: "datos" });
   });
 
   it("si la respuesta no es JSON lanza ErrorMuseo de tipo datos", async () => {
@@ -62,51 +73,104 @@ describe("pedirAlMuseo", () => {
     await expect(pedirAlMuseo("/x", params, esquemaObra, { fetcher })).rejects.toMatchObject({ tipo: "datos" });
   });
 
-  it("manda la cabecera de identificación que pide el museo", async () => {
+  it("construye la URL del API con los parámetros", async () => {
     const fetcher = fetchQueResponde(json({ data: OBRA_CRUDA }));
-    await pedirAlMuseo("/artworks/27992", new URLSearchParams({ fields: "id" }), esquemaObra, { fetcher });
-    const [url, init] = fetcher.mock.calls[0];
-    expect(url).toBe("https://api.artic.edu/api/v1/artworks/27992?fields=id");
-    expect((init?.headers as Record<string, string>)["AIC-User-Agent"]).toMatch(/tu-sala/);
+    await pedirAlMuseo("/artworks/136510", new URLSearchParams({ fields: "id" }), esquemaObra, { fetcher });
+    expect(fetcher.mock.calls[0][0]).toBe("https://openaccess-api.clevelandart.org/api/artworks/136510?fields=id");
   });
 });
 
-describe("modelo de obra con datos incompletos", () => {
+describe("modelo de obra con datos incompletos o raros", () => {
   it("rellena título y autor y deja a null lo que falta", () => {
-    const obra = ObraDetalleSchema.parse({ id: 5, title: "  ", artist_display: null, image_id: null });
-    expect(obra).toMatchObject({ titulo: "Sin título", artista: "Autor desconocido", imageId: null, color: null, descripcion: [] });
+    const obra = ObraDetalleSchema.parse({ id: 5, title: "  ", creators: [], images: null });
+    expect(obra).toMatchObject({ titulo: "Sin título", artista: "Autor desconocido", imagen: null, descripcion: [], dominioPublico: false });
+  });
+
+  it("si no hay imagen de impresión, la grande es la de muro", () => {
+    const obra = ObraResumenSchema.parse({ ...OBRA_CRUDA, images: { web: OBRA_CRUDA.images.web } });
+    expect(obra.imagenGrande).toEqual(obra.imagen);
+  });
+
+  it("rechaza imágenes que no vienen del CDN del museo (next/image no podría servirlas)", () => {
+    const ajena = { ...OBRA_CRUDA, images: { web: { url: "https://evil.example/x.jpg", width: "1", height: "1" } } };
+    expect(ObraResumenSchema.safeParse(ajena).success).toBe(false);
+  });
+
+  it("prefiere al creador con rol de artista aunque no sea el primero", () => {
+    const obra = ObraResumenSchema.parse({
+      ...OBRA_CRUDA,
+      creators: [{ id: 1, description: "Some Publisher", role: "publisher" }, { id: 2, description: "Katsushika Hokusai (Japanese, 1760–1849)", role: "artist" }],
+    });
+    expect(obra).toMatchObject({ artista: "Katsushika Hokusai", artistaId: 2 });
+  });
+
+  it("un año de nacimiento ilegible no tumba al artista", () => {
+    const a = ArtistaSchema.parse({ id: "1844", name: "Claude Monet", birth_year: "c. 1840?", death_year: "1926" });
+    expect(a).toMatchObject({ id: 1844, nacimiento: null, muerte: 1926 });
   });
 });
 
 describe("construirBusqueda", () => {
   const campos = ["id", "title"];
 
-  it("siempre filtra por dominio público y con imagen", () => {
+  it("siempre pide obras con imagen y CC0, y solo los campos necesarios", () => {
     const p = construirBusqueda({}, campos);
-    expect(p.get("query[bool][must][0][term][is_public_domain]")).toBe("true");
-    expect(p.get("query[bool][must][1][exists][field]")).toBe("image_id");
+    expect(p.get("has_image")).toBe("1");
+    expect(p.get("cc0")).toBe("1");
     expect(p.get("fields")).toBe("id,title");
-    expect([...p.keys()].some((k) => k.includes("multi_match"))).toBe(false);
+    expect(p.has("q")).toBe(false);
   });
 
-  it("el texto va como multi_match obligatorio con operador and", () => {
-    const p = construirBusqueda({ texto: "  van gogh  " }, campos);
-    expect(p.get("query[bool][must][2][multi_match][query]")).toBe("van gogh");
-    expect(p.get("query[bool][must][2][multi_match][operator]")).toBe("and");
+  it("limpia el texto y lo recorta a 100 caracteres", () => {
+    expect(construirBusqueda({ texto: "  water lilies  " }, campos).get("q")).toBe("water lilies");
+    expect(construirBusqueda({ texto: "x".repeat(300) }, campos).get("q")).toHaveLength(100);
   });
 
-  it("con artista, el filtro del artista va antes que el texto", () => {
-    const p = construirBusqueda({ texto: "bedroom", artistaId: 40610 }, campos);
-    expect(p.get("query[bool][must][2][term][artist_id]")).toBe("40610");
-    expect(p.get("query[bool][must][3][multi_match][query]")).toBe("bedroom");
+  it("traduce la página a un desplazamiento (skip)", () => {
+    expect(construirBusqueda({ pagina: 1 }, campos).get("skip")).toBe("0");
+    expect(construirBusqueda({ pagina: 3, porPagina: 24 }, campos).get("skip")).toBe("48");
   });
 
+  it("añade tipo y artista solo si vienen", () => {
+    const p = construirBusqueda({ tipo: "Painting", artista: " Claude Monet " }, campos);
+    expect(p.get("type")).toBe("Painting");
+    expect(p.get("artists")).toBe("Claude Monet");
+  });
+});
+
+describe("paginaValida y esTipo (lo que llega de la URL)", () => {
   it.each([
-    [0, "1"],
-    [-3, "1"],
-    [2.7, "2"],
-    [9999, String(PAGINA_MAXIMA)],
-  ])("la página %s se ajusta a %s (el museo no pasa del resultado 1000)", (pagina, esperada) => {
-    expect(construirBusqueda({ pagina }, campos).get("page")).toBe(esperada);
+    [undefined, 1],
+    ["abc", 1],
+    ["0", 1],
+    ["-3", 1],
+    ["2.7", 2],
+    ["99999", PAGINA_MAXIMA],
+  ])("la página %s se queda en %s", (entrada, esperada) => {
+    expect(paginaValida(entrada)).toBe(esperada);
+  });
+
+  it("solo acepta los tipos conocidos", () => {
+    expect(esTipo("Painting")).toBe(true);
+    expect(esTipo("painting")).toBe(false);
+    expect(esTipo("toString")).toBe(false); // no vale una clave heredada del prototipo
+    expect(esTipo(undefined)).toBe(false);
+  });
+});
+
+describe("color de la pared", () => {
+  it("convierte RGB a HSL", () => {
+    expect(rgbAHsl(255, 0, 0)).toEqual({ h: 0, s: 100, l: 50 });
+    expect(rgbAHsl(0, 0, 255)).toEqual({ h: 240, s: 100, l: 50 });
+    expect(rgbAHsl(128, 128, 128)).toEqual({ h: 0, s: 0, l: 50 });
+  });
+
+  it("aguanta valores fuera de rango", () => {
+    expect(rgbAHsl(300, -20, 0)).toEqual(rgbAHsl(255, 0, 0));
+  });
+
+  it("la pared conserva el tono pero nunca pasa del 30 % de saturación", () => {
+    expect(colorDePared({ h: 200, s: 100, l: 40 })).toEqual({ h: 200, s: 30 });
+    expect(colorDePared({ h: 30, s: 20, l: 60 })).toEqual({ h: 30, s: 12 });
   });
 });

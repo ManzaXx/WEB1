@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     return errorDelMuseo(causa);
   }
   if (!obra) return error(422, "obra-inexistente", `El museo no tiene ninguna obra con el id ${obraId}.`);
-  if (!obra.imageId) return error(422, "obra-sin-imagen", "Esa obra no tiene imagen: no se puede colgar en una pared.");
+  if (!obra.imagen || !obra.dominioPublico) return error(422, "obra-sin-imagen", "Esa obra no tiene imagen de dominio público: no se puede colgar en tu sala.");
 
   const r = colgar(leerSala(req), obraId, new Date(), nota);
   if (!r.ok) return errorDeFallo(r.fallo);

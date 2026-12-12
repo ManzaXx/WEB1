@@ -1,6 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import sharp from "sharp";
 import { z } from "zod";
+import { colorDePared, rgbAHsl } from "./color";
 import {
   ArtistaSchema,
   CAMPOS_DETALLE,
@@ -13,19 +15,22 @@ import {
 } from "./esquemas";
 import { construirBusqueda, pedirAlMuseo, type Busqueda } from "./peticion";
 
-// Funciones de datos que usan los Server Components. Todas llevan 'use cache': la colección del
-// museo cambia muy poco, así que cada resultado se guarda un día (cacheLife "days") y entra en el
-// HTML estático. Con Cache Components (Next 16) un fetch sin 'use cache' se haría en cada visita.
+// Funciones de datos que usan los Server Components y los Route Handlers. Todas llevan
+// 'use cache': la colección del museo cambia muy poco, así que cada resultado se guarda (un día
+// las obras, unas horas las búsquedas) y entra en el HTML estático. Con Cache Components
+// (Next 16) un fetch sin 'use cache' se haría en cada visita.
 // "server-only" hace que importar este fichero desde un Client Component rompa el build.
 
-/** Las obras de la portada: dominio público y con imagen, elegidas a mano. */
-export const DESTACADAS = [27992, 28560, 16568, 20684, 14655, 87479, 64818, 111442, 80607, 16571] as const;
+/** Las obras de la portada: pinturas destacadas del museo, CC0 y con imagen, elegidas a mano. */
+export const DESTACADAS = [141549, 136217, 148758, 125249, 136510, 135185, 141639, 135382, 135420, 128842] as const;
+/** «El incendio de las Cámaras de los Lores y los Comunes», Turner, 1835. */
+export const OBRA_PORTADA = 122351;
 
 /** Descarta una a una las obras que no cumplen el esquema en vez de tirar la lista entera. */
 function obrasValidas(datos: unknown[]): ObraResumen[] {
   return datos.flatMap((dato) => {
     const r = ObraResumenSchema.safeParse(dato);
-    return r.success && r.data.imageId ? [r.data] : [];
+    return r.success && r.data.imagen ? [r.data] : [];
   });
 }
 
@@ -39,25 +44,27 @@ export async function obtenerObra(id: number) {
   return r?.data ?? null;
 }
 
+/**
+ * Varias obras por id, en el orden pedido. El API no tiene un filtro por lista de ids, así que se
+ * piden en paralelo y cada una sale de la caché de obtenerObra. Una obra que falla sola se omite
+ * (no tumba la sala entera); si fallan todas, el museo está caído y se propaga el error.
+ */
 export async function obtenerObras(ids: readonly number[]): Promise<ObraResumen[]> {
-  "use cache";
-  cacheLife("days");
-  if (ids.length === 0) return [];
-  const p = new URLSearchParams({ ids: ids.join(","), fields: CAMPOS_RESUMEN.join(",") });
-  const r = await pedirAlMuseo("/artworks", p, ListaCruda);
-  const porId = new Map(obrasValidas(r?.data ?? []).map((o) => [o.id, o]));
-  // El museo no garantiza el orden de ?ids=: se respeta el que se pidió.
-  return ids.flatMap((id) => porId.get(id) ?? []);
+  const resultados = await Promise.allSettled(ids.map((id) => obtenerObra(id)));
+  const fallos = resultados.filter((r) => r.status === "rejected");
+  if (ids.length > 0 && fallos.length === ids.length) throw fallos[0].reason;
+  return resultados.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []));
 }
 
 export async function buscarObras(busqueda: Busqueda) {
   "use cache";
   cacheLife("hours");
-  const r = await pedirAlMuseo("/artworks/search", construirBusqueda(busqueda, CAMPOS_RESUMEN), ListaCruda);
+  const r = await pedirAlMuseo("/artworks/", construirBusqueda(busqueda, CAMPOS_RESUMEN), ListaCruda);
+  const total = r?.info?.total ?? 0;
   return {
     obras: obrasValidas(r?.data ?? []),
-    total: r?.pagination?.total ?? 0,
-    paginas: r?.pagination?.total_pages ?? 0,
+    total,
+    paginas: Math.ceil(total / (busqueda.porPagina ?? 24)),
   };
 }
 
@@ -65,7 +72,25 @@ export async function obtenerArtista(id: number) {
   "use cache";
   cacheLife("days");
   cacheTag(`artista-${id}`);
-  const p = new URLSearchParams({ fields: "id,title,birth_date,death_date,description" });
-  const r = await pedirAlMuseo(`/agents/${id}`, p, respuestaUna(ArtistaSchema));
+  const p = new URLSearchParams({ fields: "id,name,nationality,description,biography,birth_year,death_year" });
+  const r = await pedirAlMuseo(`/creators/${id}`, p, respuestaUna(ArtistaSchema));
   return r?.data ?? null;
+}
+
+/**
+ * Color de la pared para una obra: se descarga su imagen pequeña, sharp la reduce y calcula el
+ * color dominante, y se pasa a HSL. Se cachea un mes: la imagen de una obra no cambia.
+ * Si algo falla, la pared se queda neutra (null): el color es un adorno, no rompe la página.
+ */
+export async function colorDeObra(urlImagen: string) {
+  "use cache";
+  cacheLife("weeks");
+  try {
+    const respuesta = await fetch(urlImagen, { signal: AbortSignal.timeout(6000) });
+    if (!respuesta.ok) return null;
+    const { dominant } = await sharp(Buffer.from(await respuesta.arrayBuffer())).resize(64).stats();
+    return colorDePared(rgbAHsl(dominant.r, dominant.g, dominant.b));
+  } catch {
+    return null;
+  }
 }

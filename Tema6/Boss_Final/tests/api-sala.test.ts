@@ -16,7 +16,16 @@ const coleccion = await import("@/app/api/sala/route");
 const pieza = await import("@/app/api/sala/[obraId]/route");
 
 const obra = (id: number, extra: Partial<ObraDetalle> = {}) =>
-  ({ id, titulo: `Obra ${id}`, artista: "Alguien", artistaId: 1, fecha: "1890", imageId: "2d484387-2509-5e8e-2c43-22f9981972eb", alt: null, ancho: 10, alto: 10, lqip: null, color: null, ...extra }) as ObraDetalle;
+  ({
+    id,
+    titulo: `Obra ${id}`,
+    artista: "Alguien",
+    artistaId: 1,
+    fecha: "1890",
+    imagen: { url: `https://openaccess-cdn.clevelandart.org/${id}/web.jpg`, ancho: 900, alto: 700 },
+    dominioPublico: true,
+    ...extra,
+  }) as ObraDetalle;
 
 const URL_BASE = "http://localhost:3000/api/sala";
 
@@ -100,10 +109,16 @@ describe("POST /api/sala", () => {
   });
 
   it("422 si la obra existe pero no tiene imagen", async () => {
-    vi.mocked(museo.obtenerObra).mockResolvedValue(obra(7, { imageId: null }));
+    vi.mocked(museo.obtenerObra).mockResolvedValue(obra(7, { imagen: null }));
     const res = await coleccion.POST(peticion("", { metodo: "POST", cuerpo: { obraId: 7 } }));
     expect(res.status).toBe(422);
     expect((await res.json()).error.codigo).toBe("obra-sin-imagen");
+  });
+
+  it("422 si la obra no es de dominio público", async () => {
+    vi.mocked(museo.obtenerObra).mockResolvedValue(obra(8, { dominioPublico: false }));
+    const res = await coleccion.POST(peticion("", { metodo: "POST", cuerpo: { obraId: 8 } }));
+    expect(res.status).toBe(422);
   });
 
   it("422 con el error en el campo exacto si el cuerpo no es válido", async () => {
