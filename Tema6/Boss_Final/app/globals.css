@@ -139,6 +139,5 @@
      saturación y mucha luz, para que la tinta siga leyéndose (≥ 12:1 en todos los tonos). */
   .muro-obra {
     background-color: hsl(var(--muro-h, 40) calc(min(var(--muro-s, 10), 30) * 1%) 89%);
-    transition: background-color 600ms var(--ease-museo);
   }
 }

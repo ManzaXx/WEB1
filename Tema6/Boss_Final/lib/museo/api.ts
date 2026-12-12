@@ -94,3 +94,5 @@ export async function colorDeObra(urlImagen: string) {
     return null;
   }
 }
+
+export type { Artista } from "./esquemas";

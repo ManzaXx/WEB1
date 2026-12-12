@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-// 'use client' justificado: necesita usePathname() para marcar la sección actual
-// (aria-current), y la ruta en el navegador solo la conoce el cliente al navegar sin recargar.
+// 'use client' justificado: necesita usePathname() para marcar la sección actual (aria-current),
+// y la ruta en el navegador solo la conoce el cliente al navegar sin recargar.
+//
+// Con Cache Components, leer la URL fuera de un <Suspense> impide prerenderizar las rutas
+// dinámicas (lo detectó `next build` en /artistas/[slug]). Por eso el enlace se sirve primero sin
+// marcar (fallback, ya en el HTML estático) y la marca de «activo» llega al hidratar.
 
 interface Props {
   href: string;
@@ -16,9 +20,7 @@ interface Props {
   className?: string;
 }
 
-export function NavEnlace({ href, children, exacto = false, className }: Props) {
-  const ruta = usePathname();
-  const activo = exacto ? ruta === href : ruta === href || ruta.startsWith(`${href}/`);
+function Enlace({ href, children, className, activo }: Props & { activo: boolean }) {
   return (
     <Link
       href={href}
@@ -31,5 +33,19 @@ export function NavEnlace({ href, children, exacto = false, className }: Props) 
     >
       {children}
     </Link>
+  );
+}
+
+function EnlaceConRuta(props: Props) {
+  const ruta = usePathname();
+  const activo = props.exacto ? ruta === props.href : ruta === props.href || ruta.startsWith(`${props.href}/`);
+  return <Enlace {...props} activo={activo} />;
+}
+
+export function NavEnlace(props: Props) {
+  return (
+    <Suspense fallback={<Enlace {...props} activo={false} />}>
+      <EnlaceConRuta {...props} />
+    </Suspense>
   );
 }
