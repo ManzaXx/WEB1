@@ -63,20 +63,6 @@ export default function Portada() {
         </div>
       </section>
 
-      <section className="mx-auto mt-seccion max-w-app px-margen" aria-labelledby="titulo-destacadas">
-        <div className="mb-12 grid gap-6 md:grid-cols-12 md:items-end">
-          <h2 id="titulo-destacadas" className="font-serif text-titulo md:col-span-7">
-            Diez obras para empezar
-          </h2>
-          <p className="max-w-lectura text-tinta-suave md:col-span-5">
-            Un primer muro con Velázquez, Zurbarán, Caravaggio, Van Gogh, Monet, Cézanne y O’Keeffe. Abre cualquiera y cuélgala en tu sala.
-          </p>
-        </div>
-        <Suspense fallback={<ParedEsqueleto cuantos={8} />}>
-          <Destacadas />
-        </Suspense>
-      </section>
-
       <section className="mt-seccion bg-sala text-luz" aria-labelledby="titulo-como">
         <div className="mx-auto grid max-w-app gap-12 px-margen py-seccion md:grid-cols-12 md:gap-8">
           <div className="md:col-span-5">
@@ -105,6 +91,20 @@ export default function Portada() {
           </div>
         </div>
       </section>
+      <section className="mx-auto mt-seccion max-w-app px-margen" aria-labelledby="titulo-destacadas">
+        <div className="mb-12 grid gap-6 md:grid-cols-12 md:items-end">
+          <h2 id="titulo-destacadas" className="font-serif text-titulo md:col-span-7">
+            Diez obras para empezar
+          </h2>
+          <p className="max-w-lectura text-tinta-suave md:col-span-5">
+            Un primer muro con Velázquez, Zurbarán, Caravaggio, Van Gogh, Monet, Cézanne y O’Keeffe. Abre cualquiera y cuélgala en tu sala.
+          </p>
+        </div>
+        <Suspense fallback={<ParedEsqueleto cuantos={8} />}>
+          <Destacadas />
+        </Suspense>
+      </section>
+
     </>
   );
 }

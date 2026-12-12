@@ -31,8 +31,9 @@ export function Visita({ titulo, paradas }: { titulo: string; paradas: ParadaVis
   // Flechas del teclado, Inicio y Fin; salvo si se está escribiendo en un campo.
   useEffect(() => {
     function alPulsar(evento: KeyboardEvent) {
-      const objetivo = evento.target as HTMLElement | null;
-      if (objetivo?.closest("input, textarea, select, [contenteditable]")) return;
+      // El destino puede ser document o window (no tienen closest): solo se mira si es un elemento.
+      const objetivo = evento.target;
+      if (objetivo instanceof Element && objetivo.closest("input, textarea, select, [contenteditable]")) return;
       if (evento.key === "ArrowRight") ir(indice + 1);
       else if (evento.key === "ArrowLeft") ir(indice - 1);
       else if (evento.key === "Home") ir(0);

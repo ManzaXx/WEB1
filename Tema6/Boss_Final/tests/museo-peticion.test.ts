@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { colorDePared, rgbAHsl } from "@/lib/museo/color";
+import { colorDePared, rgbAHsl, tonoPredominante } from "@/lib/museo/color";
 import { ArtistaSchema, ObraDetalleSchema, ObraResumenSchema, respuestaUna } from "@/lib/museo/esquemas";
 import { construirBusqueda, esTipo, ErrorMuseo, PAGINA_MAXIMA, paginaValida, pedirAlMuseo } from "@/lib/museo/peticion";
 
@@ -169,8 +169,36 @@ describe("color de la pared", () => {
     expect(rgbAHsl(300, -20, 0)).toEqual(rgbAHsl(255, 0, 0));
   });
 
-  it("la pared conserva el tono pero nunca pasa del 30 % de saturación", () => {
-    expect(colorDePared({ h: 200, s: 100, l: 40 })).toEqual({ h: 200, s: 30 });
-    expect(colorDePared({ h: 30, s: 20, l: 60 })).toEqual({ h: 30, s: 12 });
+  it("la pared conserva el tono pero nunca pasa del 35 % de saturación", () => {
+    expect(colorDePared({ h: 200, s: 100, l: 40 })).toEqual({ h: 200, s: 35 });
+    expect(colorDePared({ h: 30, s: 20, l: 60 })).toEqual({ h: 30, s: 18 });
+  });
+});
+
+describe("tonoPredominante (de los píxeles de la imagen al tono de la pared)", () => {
+  /** Repite un color RGB `veces` veces en un array plano r, g, b, r, g, b… */
+  const pixeles = (...grupos: Array<[number, number, number, number]>) =>
+    grupos.flatMap(([r, g, b, veces]) => Array.from({ length: veces }, () => [r, g, b]).flat());
+
+  it("un poco de naranja vivo sobre mucho negro y gris da naranja, no gris", () => {
+    const tono = tonoPredominante(pixeles([0, 0, 0, 60], [128, 128, 128, 30], [255, 128, 0, 10]));
+    expect(tono.h).toBe(30);
+    expect(tono.s).toBe(100);
+  });
+
+  it("una imagen en escala de grises no tiene tono ni saturación", () => {
+    expect(tonoPredominante(pixeles([20, 20, 20, 5], [200, 200, 200, 5]))).toMatchObject({ h: 0, s: 0 });
+  });
+
+  it("promedia el tono como ángulo: rojo de 350° y de 10° da 0°, no 180°", () => {
+    const rojoFrio = [255, 0, 43] as const; // ≈ 350°
+    const rojoCalido = [255, 43, 0] as const; // ≈ 10°
+    const tono = tonoPredominante(pixeles([...rojoFrio, 5], [...rojoCalido, 5]));
+    expect(tono.h === 0 || tono.h === 359 || tono.h === 1).toBe(true);
+  });
+
+  it("sin píxeles devuelve un tono neutro en vez de NaN", () => {
+    expect(tonoPredominante([])).toEqual({ h: 0, s: 0, l: 0 });
+    expect(tonoPredominante([255, 0])).toEqual({ h: 0, s: 0, l: 0 }); // trío incompleto
   });
 });

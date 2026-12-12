@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import sharp from "sharp";
 import { z } from "zod";
-import { colorDePared, rgbAHsl } from "./color";
+import { colorDePared, tonoPredominante } from "./color";
 import {
   ArtistaSchema,
   CAMPOS_DETALLE,
@@ -78,8 +78,8 @@ export async function obtenerArtista(id: number) {
 }
 
 /**
- * Color de la pared para una obra: se descarga su imagen pequeña, sharp la reduce y calcula el
- * color dominante, y se pasa a HSL. Se cachea un mes: la imagen de una obra no cambia.
+ * Color de la pared para una obra: se descarga su imagen pequeña, sharp la reduce a 48 × 48
+ * píxeles y tonoPredominante() saca el tono de sus zonas con más color. Se cachea un mes: la imagen de una obra no cambia.
  * Si algo falla, la pared se queda neutra (null): el color es un adorno, no rompe la página.
  */
 export async function colorDeObra(urlImagen: string) {
@@ -88,8 +88,9 @@ export async function colorDeObra(urlImagen: string) {
   try {
     const respuesta = await fetch(urlImagen, { signal: AbortSignal.timeout(6000) });
     if (!respuesta.ok) return null;
-    const { dominant } = await sharp(Buffer.from(await respuesta.arrayBuffer())).resize(64).stats();
-    return colorDePared(rgbAHsl(dominant.r, dominant.g, dominant.b));
+    // 48 × 48 píxeles bastan para el tono y son 2304 cálculos en vez de 800 000.
+    const pixeles = await sharp(Buffer.from(await respuesta.arrayBuffer())).resize(48, 48, { fit: "fill" }).removeAlpha().raw().toBuffer();
+    return colorDePared(tonoPredominante(pixeles));
   } catch {
     return null;
   }
